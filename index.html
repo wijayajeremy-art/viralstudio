@@ -2648,7 +2648,7 @@ function App({init}){
  const [modal,setModal]=useState(false);const [bump,setBump]=useState(false);
  useEffect(()=>{const f=()=>{const h=location.hash.slice(1);if(TABS.some(t=>t.id===h))setTab(h)};addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[]);
  const stRef=useRef(st);stRef.current=st;
- useEffect(()=>{if(window.claude?.hot||!IS_LOCAL)return;const id=setTimeout(()=>{try{const {toast,...rest}=st;localStorage.setItem('viralstudio:v2',JSON.stringify({...rest,assist:(rest.assist||[]).map(({undo,...m})=>m)}))}catch{}},800);return()=>clearTimeout(id)},[st]);
+ useEffect(()=>{if(window.claude?.hot)return;const id=setTimeout(()=>{try{const {toast,...rest}=st;localStorage.setItem('viralstudio:v2',JSON.stringify({...rest,assist:(rest.assist||[]).map(({undo,...m})=>m)}))}catch{}},800);return()=>clearTimeout(id)},[st]);
  useEffect(()=>{window.claude?.hot?.snapshot?.(()=>{const {toast,...rest}=stRef.current;return{...rest,assist:(rest.assist||[]).map(({undo,...m})=>m)}})},[]);
  useEffect(()=>{if(!st.toast)return;const id=setTimeout(()=>set(s=>({...s,toast:null})),2600);return()=>clearTimeout(id)},[st.toast]);
  const go=id=>{setTab(id);try{history.replaceState(null,'','#'+id)}catch{location.hash=id}scrollTo({top:0})};
@@ -2691,7 +2691,7 @@ function App({init}){
 }
 
 const start=d=>ReactDOM.createRoot(document.getElementById('root')).render(<App init={d&&d.v===2?d:{}}/>);
-const saved=()=>{if(!IS_LOCAL)return null;try{return JSON.parse(localStorage.getItem('viralstudio:v2')||'null')}catch{return null}};
+const saved=()=>{if(window.claude?.hot)return null;try{return JSON.parse(localStorage.getItem('viralstudio:v2')||'null')}catch{return null}};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??saved()??{});
 }
 </script>
