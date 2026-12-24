@@ -30,6 +30,8 @@ textarea{resize:vertical}
 :focus-visible{outline:2px solid var(--coral);outline-offset:2px}
 .whim{position:absolute;animation:floaty var(--d,8s) ease-in-out infinite;animation-delay:var(--dl,0s);transform:rotate(var(--r,0deg))}
 @media (prefers-reduced-motion:reduce){.whim{animation:none}}
+[data-view-only] input,[data-view-only] textarea,[data-view-only] select,[data-view-only] [contenteditable]{pointer-events:none;caret-color:transparent}
+[data-view-only] [draggable=true]{-webkit-user-drag:none}
 @keyframes floaty{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-10px) rotate(calc(var(--r,0deg) + 4deg))}}
 .no-sb::-webkit-scrollbar{display:none}.no-sb{scrollbar-width:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -732,13 +734,18 @@ const LTABS=[['media','Clapperboard','Media'],['audio','Music','Audio'],['text',
 
 /* ---------- LOCAL VIDEO SERVER ---------- */
 const IS_LOCAL=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-const IS_GUEST=!window.claude&&!IS_LOCAL;
-function GuestBanner(){const [hide,setHide]=useState(()=>{try{return localStorage.getItem('viralstudio:guestNote')==='1'}catch{return false}});
- if(!IS_GUEST||hide)return null;
+const IS_GUEST=!window.claude&&!IS_LOCAL;const VIEW_ONLY=IS_GUEST;
+const siteData=st=>{const {toast,...rest}=st;return{...rest,assist:[]}};
+async function exportSiteData(st,set){const blob=new Blob([JSON.stringify(siteData(st))],{type:'application/json'});const name='viralstudio-data.json';
+ try{const d=window.claude?.use?await window.claude.use('downloads').catch(()=>null):null;
+  if(d)await d.save({filename:name,data:blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+  set(s=>({...s,toast:'Saved viralstudio-data.json. Put it in the repo as data.json and push.'}))}catch(e){set(s=>({...s,toast:'Export failed: '+(e?.message||e)}))}}
+function GuestBanner(){const [hide,setHide]=useState(()=>{try{return localStorage.getItem('viralstudio:viewNote')==='1'}catch{return false}});
+ if(!VIEW_ONLY||hide)return null;
  return <div role="note" className="mb-5 flex items-start gap-3 rounded-2xl border border-line bg-card px-4 py-3">
-  <span className="shrink-0 w-8 h-8 rounded-full bg-coralsoft text-coraldeep grid place-items-center"><Ic n="UserRound" size={16}/></span>
-  <div className="min-w-0 flex-1 text-[13px] leading-snug"><div className="font-semibold text-ink">You're using ViralStudio as a guest</div><div className="text-mute mt-0.5">This is your own private sandbox. Everything you make is saved only in this browser, so nobody else, including the site's owner, can see or change it.</div></div>
-  <button onClick={()=>{setHide(true);try{localStorage.setItem('viralstudio:guestNote','1')}catch{}}} aria-label="Dismiss guest note" className="shrink-0 w-8 h-8 rounded-full grid place-items-center text-mute hover:text-ink hover:bg-sunk"><Ic n="X" size={15}/></button>
+  <span className="shrink-0 w-8 h-8 rounded-full bg-coralsoft text-coraldeep grid place-items-center"><Ic n="Lock" size={15}/></span>
+  <div className="min-w-0 flex-1 text-[13px] leading-snug"><div className="font-semibold text-ink">View only</div><div className="text-mute mt-0.5">You can look around, but this studio can only be changed by its owner, through their GitHub account.</div></div>
+  <button onClick={()=>{setHide(true);try{localStorage.setItem('viralstudio:viewNote','1')}catch{}}} aria-label="Dismiss view-only note" className="shrink-0 w-8 h-8 rounded-full grid place-items-center text-mute hover:text-ink hover:bg-sunk"><Ic n="X" size={15}/></button>
  </div>}
 function useLocalApi(){const [s,setS]=useState(IS_LOCAL?undefined:null);useEffect(()=>{if(!IS_LOCAL)return;let ok=true;const ping=()=>fetch('/api/health').then(r=>r.ok?r.json():null).then(j=>ok&&setS(j?.ok?j:null)).catch(()=>ok&&setS(null));ping();const id=setInterval(ping,15000);return()=>{ok=false;clearInterval(id)}},[]);return s}
 const srvUpload=(file,onP)=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST','/api/video/upload');x.upload.onprogress=e=>e.lengthComputable&&onP(e.loaded/e.total);
@@ -2651,12 +2658,13 @@ function Whimsy({tab}){const sc=SCENES[tab]||SCENES.everything;
   {sc.slice(0,3).map(([k,x,y,sz0,r,ci,op0],i)=>{const sz=Math.round(sz0*1.05),op=Math.min(.45,op0*.6);return <svg key={tab+i} className="whim" viewBox="0 0 100 100" width={sz} height={sz} style={{left:`calc(${x}% - ${x>50?sz:0}px)`,top:`calc(120px + ${y} * .82)`,opacity:op,'--r':`${r}deg`,'--d':`${7+(i%4)*1.5}s`,'--dl':`${-(i*1.3)}s`}}>{DOOD[k](WC[ci%WC.length])}</svg>})}
  </div>}
 function App({init}){
- const [st,set]=useState(()=>{const b={...SEED,...init,toast:null};if(!b.brand.id)b.brand={...b.brand,id:uid()};if(!Array.isArray(b.brands)||!b.brands.length)b.brands=[b.brand];if(!Array.isArray(b.cal))b.cal=[];b.cal=b.cal.map(x=>x.brandId?x:{...x,brandId:b.brand.id});if(Array.isArray(b.posts)&&b.posts.length){const wd0=weekDates();b.cal=[...b.cal,...b.posts.filter(p=>!b.cal.some(c=>c.id===p.id)).map(p=>({id:p.id,date:ymd(wd0[p.day]||wd0[0]),time:p.time||'18:30',type:p.type||'Reel',title:String(p.caption||'Untitled post').split('\n')[0].slice(0,140),caption:p.caption||'',tags:p.tags||[],status:p.status||'Scheduled',pillar:'',notes:'',link:''}))]}b.posts=[];if(!Array.isArray(b.edits)){const o=init.edit;b.edits=o&&o.clips&&o.clips.length?[newEdit({...o,id:uid(),stage:'Cut'})]:[];b.activeEdit=b.edits[0]?.id||null}delete b.edit;if(!Array.isArray(b.carousels)||!b.carousels.length){const c0=newCarousel();b.carousels=[c0];b.activeCarousel=c0.id}if(!Array.isArray(b.carUploads))b.carUploads=[];return b});
+ const [st,set0]=useState(()=>{const b={...SEED,...init,toast:null};if(!b.brand.id)b.brand={...b.brand,id:uid()};if(!Array.isArray(b.brands)||!b.brands.length)b.brands=[b.brand];if(!Array.isArray(b.cal))b.cal=[];b.cal=b.cal.map(x=>x.brandId?x:{...x,brandId:b.brand.id});if(Array.isArray(b.posts)&&b.posts.length){const wd0=weekDates();b.cal=[...b.cal,...b.posts.filter(p=>!b.cal.some(c=>c.id===p.id)).map(p=>({id:p.id,date:ymd(wd0[p.day]||wd0[0]),time:p.time||'18:30',type:p.type||'Reel',title:String(p.caption||'Untitled post').split('\n')[0].slice(0,140),caption:p.caption||'',tags:p.tags||[],status:p.status||'Scheduled',pillar:'',notes:'',link:''}))]}b.posts=[];if(!Array.isArray(b.edits)){const o=init.edit;b.edits=o&&o.clips&&o.clips.length?[newEdit({...o,id:uid(),stage:'Cut'})]:[];b.activeEdit=b.edits[0]?.id||null}delete b.edit;if(!Array.isArray(b.carousels)||!b.carousels.length){const c0=newCarousel();b.carousels=[c0];b.activeCarousel=c0.id}if(!Array.isArray(b.carUploads))b.carUploads=[];return b});
+ const set=VIEW_ONLY?(()=>{}):set0;
  const [tab,setTab]=useState(()=>{const h=location.hash.slice(1);return TABS.some(t=>t.id===h)?h:'everything'});
  const [modal,setModal]=useState(false);const [bump,setBump]=useState(false);
  useEffect(()=>{const f=()=>{const h=location.hash.slice(1);if(TABS.some(t=>t.id===h))setTab(h)};addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[]);
  const stRef=useRef(st);stRef.current=st;
- useEffect(()=>{if(window.claude?.hot)return;const id=setTimeout(()=>{try{const {toast,...rest}=st;localStorage.setItem('viralstudio:v2',JSON.stringify({...rest,assist:(rest.assist||[]).map(({undo,...m})=>m)}))}catch{}},800);return()=>clearTimeout(id)},[st]);
+ useEffect(()=>{if(window.claude?.hot||VIEW_ONLY)return;const id=setTimeout(()=>{try{const {toast,...rest}=st;localStorage.setItem('viralstudio:v2',JSON.stringify({...rest,assist:(rest.assist||[]).map(({undo,...m})=>m)}))}catch{}},800);return()=>clearTimeout(id)},[st]);
  useEffect(()=>{window.claude?.hot?.snapshot?.(()=>{const {toast,...rest}=stRef.current;return{...rest,assist:(rest.assist||[]).map(({undo,...m})=>m)}})},[]);
  useEffect(()=>{if(!st.toast)return;const id=setTimeout(()=>set(s=>({...s,toast:null})),2600);return()=>clearTimeout(id)},[st.toast]);
  const go=id=>{setTab(id);try{history.replaceState(null,'','#'+id)}catch{location.hash=id}scrollTo({top:0})};
@@ -2674,12 +2682,12 @@ function App({init}){
     </div>
     <div className="order-3 sm:order-2 w-full sm:w-auto"><Search {...P}/></div>
     <div className="order-2 sm:order-4 ml-auto flex items-center gap-2">
-     {IS_GUEST&&<span title="Guest: your work stays private in this browser" className="flex items-center gap-1.5 px-3 min-h-[40px] rounded-full border border-line bg-card text-[12px] font-semibold text-mute"><Ic n="UserRound" size={14}/>Guest</span>}
+     {VIEW_ONLY?<span title="Only the owner can edit this studio" className="flex items-center gap-1.5 px-3 min-h-[40px] rounded-full border border-line bg-card text-[12px] font-semibold text-mute"><Ic n="Lock" size={14}/>View only</span>:<button onClick={()=>exportSiteData(st,set)} title="Download your studio as data.json for the public website" className="flex items-center gap-1.5 px-3 min-h-[40px] rounded-full border border-line bg-card text-[12px] font-semibold text-mute hover:text-ink hover:border-mute"><Ic n="Globe" size={14}/><span className="hidden md:inline">Export for website</span></button>}
      <div className={`flex items-center gap-2 pl-2 pr-3 min-h-[40px] rounded-full bg-card border border-line transition ${bump?'scale-105 border-coral':''}`} title={`${st.xp} XP · ${L1.next} to next level`}>
       <span className="w-7 h-7 rounded-full bg-coralsoft text-coraldeep grid place-items-center"><Ic n="Trophy" size={14}/></span>
       <div className="leading-none"><div className="text-[12px] font-semibold whitespace-nowrap">Level {L1.l} · {L1.name}</div><Meter v={L1.pct} className="w-20 mt-1"/></div>
      </div>
-     <Btn kind="primary" onClick={()=>setModal(true)}><Ic n="Plus"/><span className="hidden sm:inline">New idea</span></Btn>
+     {!VIEW_ONLY&&<Btn kind="primary" onClick={()=>setModal(true)}><Ic n="Plus"/><span className="hidden sm:inline">New idea</span></Btn>}
     </div>
     <nav className="order-4 sm:order-3 w-full lg:w-auto lg:mx-auto overflow-x-auto no-sb">
      <div className="inline-flex gap-1 p-1 rounded-full bg-card border border-line">
@@ -2689,20 +2697,21 @@ function App({init}){
    </div>
   </header>
   <Whimsy tab={tab}/>
-  <main className="relative z-[1] max-w-[1240px] mx-auto px-4 py-6 sm:py-8">
+  <main data-view-only={VIEW_ONLY?'':undefined} className="relative z-[1] max-w-[1240px] mx-auto px-4 py-6 sm:py-8">
    <GuestBanner/>
    {tab==='brand'&&<Brand {...P}/>}{tab==='scripts'&&<Scripts {...P}/>}{tab==='edits'&&<Edits {...P}/>}
    {tab==='carousels'&&<Carousels key="car" {...P}/>}{tab==='posts'&&<Carousels key="post" kind="post" {...P}/>}{tab==='calendar'&&<Calendar {...P}/>}{tab==='trial'&&<Trial {...P}/>}{tab==='post'&&<Post {...P}/>}{tab==='everything'&&<Everything {...P}/>}
   </main>
   {modal&&<NewIdea {...P} close={()=>setModal(false)}/>}
-  <Assistant {...P} tab={tab}/>
+  {!VIEW_ONLY&&<Assistant {...P} tab={tab}/>}
   {st.toast&&<div role="status" className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-ink text-cream px-4 py-2.5 rounded-full text-[14px] shadow-lg flex items-center gap-2"><Ic n="Sparkles" size={15} className="text-coral"/>{st.toast}</div>}
  </div>;
 }
 
 const start=d=>ReactDOM.createRoot(document.getElementById('root')).render(<App init={d&&d.v===2?d:{}}/>);
-const saved=()=>{if(window.claude?.hot)return null;try{return JSON.parse(localStorage.getItem('viralstudio:v2')||'null')}catch{return null}};
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??saved()??{});
+const saved=()=>{if(window.claude?.hot||VIEW_ONLY)return null;try{return JSON.parse(localStorage.getItem('viralstudio:v2')||'null')}catch{return null}};
+if(VIEW_ONLY)fetch('data.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(d=>start(d||{}));
+else window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??saved()??{});
 }
 </script>
 </body>
