@@ -80,7 +80,7 @@ const LNAMES=['Newbie','Starter','Creator','Creator','Rising','Rising','Viral','
 const TABS=[{id:'brand',n:'Brand',i:'Palette'},{id:'scripts',n:'Scripts',i:'FileText'},{id:'edits',n:'Edits',i:'Scissors'},{id:'carousels',n:'Carousels',i:'GalleryHorizontalEnd'},{id:'posts',n:'Posts',i:'Image'},{id:'calendar',n:'Calendar',i:'CalendarDays'},{id:'trial',n:'Trial',i:'FlaskConical'},{id:'post',n:'Publish',i:'Send'},{id:'everything',n:'Everything',i:'LayoutGrid'}];
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 
-const lvl=xp=>{let i=0;while(i<LEVELS.length-1&&xp>=LEVELS[i+1])i++;const lo=LEVELS[i],hi=LEVELS[i+1]??lo+500;return{l:i+1,name:LNAMES[i]||'Icon',pct:Math.min(100,(xp-lo)/(hi-lo)*100),next:hi-xp}};
+const lvl=xp=>{const top=LEVELS[LEVELS.length-1];if(xp>=top){const o=xp-top;return{l:LEVELS.length+Math.floor(o/500),name:LNAMES[LNAMES.length-1],pct:o%500/5,next:500-o%500}}let i=0;while(i<LEVELS.length-1&&xp>=LEVELS[i+1])i++;const lo=LEVELS[i],hi=LEVELS[i+1]??lo+500;return{l:i+1,name:LNAMES[i]||'Icon',pct:Math.min(100,(xp-lo)/(hi-lo)*100),next:hi-xp}};
 const words=s=>(s||'').trim().split(/\s+/).filter(Boolean).length;
 const hookScore=h=>{if(!h||!h.trim())return 0;const w=words(h);let s=35;if(w>=4&&w<=12)s+=20;else if(w<=16)s+=8;if(/\d/.test(h))s+=15;if(/\b(you|your)\b/i.test(h))s+=15;if(/\?|stop|never|wrong|secret|mistake|nobody|why/i.test(h))s+=15;return Math.min(100,s)};
 const trialScore=t=>Math.round(Math.min(100,t.watch*.5+(t.shares/Math.max(1,t.views))*1000*.5+(t.saves/Math.max(1,t.views))*1000*.15+(t.follows/Math.max(1,t.views))*1000*.8));
@@ -2130,7 +2130,7 @@ function ExportModal({car,post,findImg,close,award,set}){
  const base=(car.title||(post?'post':'carousel')).replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||(post?'post':'carousel');
  const blobOf=c=>new Promise(r=>c.toBlob(r,'image/png'));
  const err=e=>set(s=>({...s,toast:e?.code==='declined'?'Save cancelled':e?.code==='rate_limited'?'One save at a time — try again in a moment':'Could not save the file here'}));
- const saveOne=async i=>{try{await dl.save({filename:post?`${base}.png`:`${base}-${i+1}.png`,data:await blobOf(canv.current[i])});if(post)award(20,'Post exported · +20 XP');set(s=>({...s,toast:post?'Post saved':`Slide ${i+1} saved`}))}catch(e){err(e)}};
+ const saveOne=async i=>{try{await dl.save({filename:post?`${base}.png`:`${base}-${i+1}.png`,data:await blobOf(canv.current[i])});post?award(20,'Post saved · +20 XP'):award(5,`Slide ${i+1} saved · +5 XP`)}catch(e){err(e)}};
  const saveZip=async()=>{setBusy(true);try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');const z=new window.JSZip();
   for(let i=0;i<canv.current.length;i++)z.file(`${base}-${String(i+1).padStart(2,'0')}.png`,await blobOf(canv.current[i]));
   const blob=await z.generateAsync({type:'blob'});await dl.save({filename:`${base}.zip`,data:blob});award(30,'Carousel exported · +30 XP')}catch(e){err(e)}finally{setBusy(false)}};
@@ -2433,7 +2433,7 @@ function Everything({st,go,set}){
   ...(st.cal||[]).map(p=>({k:'Post',id:p.id,t:p.caption||p.title,d:`${allBrands(st).length>1?brandName(allBrands(st).find(x=>x.id===(p.brandId||st.brand.id)))+' · ':''}${pd(p.date).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})} ${p.time} · ${p.type}`,s:p.status,tab:'calendar'})),...(st.edits||[]).map(x=>({k:'Edit',id:x.id,t:x.title||'Untitled edit',d:`${x.stage} · ${Math.round(eDur(x))}s · ${x.clips.length} clips`,s:x.exported?'Edited':'',tab:'edits'})),
   ...st.brand.pillars.map(p=>({k:'Pillar',id:p.id,t:p.n,d:`${p.p}% of feed`,s:'',tab:'brand'}))]
   .filter(i=>(ty==='All'||i.k===ty)&&(!q||(i.t+' '+i.d).toLowerCase().includes(q.toLowerCase())));
- const quests=[['Write a hook that scores 80+',st.scripts.some(s=>hookScore(s.hook)>=80),20],['Get 3 scripts to Ready or beyond',st.scripts.filter(s=>STATUSES.indexOf(s.status)>=2).length>=3,30],['Run 2 trials at once',st.trials.filter(t=>t.status==='Running').length>=2,25],['Schedule 4 posts this week',calOfWeek(st.cal,weekDates()).filter(p=>!['Idea','Draft'].includes(p.status)).length>=4,30],['Export an edit',(st.edits||[]).some(x=>x.exported),40]];
+ const quests=questList(st);
  return <div>
   <H title="Everything" accent="the whole engine at a glance"/>
   <div className="grid gap-3 grid-cols-2 md:grid-cols-5 mb-4">{kpis.map(([n,v,s,i],j)=><div key={n} className={`rounded-2xl p-4 ${j===0?'bg-coral text-white col-span-2 md:col-span-1':'bg-coralsoft text-coraldeep'}`}>
@@ -2465,6 +2465,33 @@ function Everything({st,go,set}){
   </div>
  </div>;
 }
+
+/* ---------- XP: everything you add or finish, in any section ---------- */
+const questList=st=>[['Write a hook that scores 80+',st.scripts.some(s=>hookScore(s.hook)>=80),20],['Get 3 scripts to Ready or beyond',st.scripts.filter(s=>STATUSES.indexOf(s.status)>=2).length>=3,30],['Run 2 trials at once',st.trials.filter(t=>t.status==='Running').length>=2,25],['Schedule 4 posts this week',calOfWeek(st.cal,weekDates()).filter(p=>!['Idea','Draft'].includes(p.status)).length>=4,30],['Export an edit',(st.edits||[]).some(x=>x.exported),40]];
+const filled=v=>String(v||'').trim().length>=3;
+// Every XP-worthy thing in the studio as {key:[xp,label]}. Keys are stable, so each one pays out once,
+// even if it is deleted and restored, or unticked and ticked again.
+function milestones(st){
+ const m={};const put=(k,x,l)=>{m[k]=[x,l]};const each=(a,k,x,l)=>(a||[]).forEach(i=>i?.id&&put(k+i.id,x,l));
+ allBrands(st).forEach(b=>{const k='b:'+b.id+':';put(k,10,'Brand added');
+  [['name','Brand name'],['handle','Handle'],['niche','Bio'],['category','Category'],['link','Link in bio'],['cta','Call to action']].forEach(([f,l])=>filled(b[f])&&put(k+f,5,l+' added'));
+  each(b.pillars,k+'p:',5,'Pillar added');each(b.colors,k+'c:',5,'Colour added');each(b.images,k+'i:',5,'Image added');each(b.highlights,k+'h:',5,'Highlight added');
+  (b.dos||[]).forEach(v=>put(k+'do:'+String(v).slice(0,40),5,'Brand rule added'));(b.donts||[]).forEach(v=>put(k+'dont:'+String(v).slice(0,40),5,'Brand rule added'));
+  (b.tiles||[]).forEach((v,i)=>v&&put(k+'t:'+i,5,'Feed preview updated'));(b.reels||[]).forEach((v,i)=>v&&put(k+'r:'+i,5,'Reel cover added'));
+  Object.entries(b.social||{}).forEach(([n,a])=>{if(!a?.handle)return;put(k+'s:'+n,10,'Account linked');(a.snaps||[]).forEach(z=>put(k+'s:'+n+':'+z.at,5,'Stats saved'))});
+  Object.entries(b.dayStatus||{}).forEach(([d,v])=>{if(v==='done')put(k+'d:'+d,10,'Day done');else if(v==='progress')put(k+'g:'+d,5,'Day in progress')})});
+ (st.scripts||[]).forEach(x=>{const k='s:'+x.id+':';put(k,15,'Script added');if(filled(x.hook))put(k+'hook',5,'Hook written');if(words(x.body)>=5)put(k+'body',10,'Script written');if(filled(x.cta))put(k+'cta',5,'Call to action written');
+  const v={Ready:10,Filmed:10,Edited:10,Posted:15}[x.status];if(v)put(k+x.status,v,'Script '+x.status.toLowerCase())});
+ (st.edits||[]).forEach(e=>{const k='e:'+e.id+':';put(k,15,'Edit started');if(e.stage&&e.stage!=='Beat')put(k+'at:'+e.stage,5,'Edit moved to '+e.stage);if(e.exported)put(k+'out',40,'Edit exported');
+  each(e.media,k+'m:',5,'Footage added');each(e.clips,k,2);each(e.caps,k,2);each(e.fx,k,2);each(e.audio,k,2);each(e.over,k,2);
+  each(e.notes,k,5,'Note added');each((e.notes||[]).filter(n=>n.done),k+'ok:',5,'Note done');each((e.comments||[]).filter(n=>n.resolved),k+'ok:',5,'Comment resolved')});
+ [['carousels','Carousel'],['igPosts','Post']].forEach(([c,l])=>(st[c]||[]).forEach(x=>{const k=c+':'+x.id+':';put(k,15,l+' added');each(x.slides,k,5,'Slide added');each(x.els,k,2)}));
+ each(st.carUploads,'u:',5,'Image added');each(st.inspos,'in:',5,'Inspo added');each(st.vinspo,'vi:',5,'Inspo added');
+ (st.cal||[]).forEach(x=>{const k='p:'+x.id+':';put(k,10,'Added to the calendar');const v={Ready:5,Scheduled:10,Posted:15}[x.status];if(v)put(k+x.status,v,x.status==='Posted'?'Posted':'Post '+x.status.toLowerCase())});
+ (st.trials||[]).forEach(x=>{const k='t:'+x.id+':';put(k,25,'Trial reel started');if(x.status==='Winner'||x.status==='Flop')put(k+'end',10,'Trial finished');if(x.status==='Promoted')put(k+'up',30,'Promoted to your feed')});
+ questList(st).forEach(([n,d,x])=>d&&put('q:'+n,x,'Quest done: '+n));
+ return m}
+const seenAll=(log,m)=>{const o={...log};Object.keys(m).forEach(k=>{o[k]=1});return o};
 
 /* ---------- ASK CLAUDE ---------- */
 const AQUICK=['What should I post today?','Plan my next 7 days','Write 3 hook ideas for my niche','Set up my brand from a short description','What should I work on next?'];
@@ -2643,7 +2670,7 @@ function Whimsy({tab}){const sc=SCENES[tab]||SCENES.everything;
   {sc.slice(0,3).map(([k,x,y,sz0,r,ci,op0],i)=>{const sz=Math.round(sz0*1.05),op=Math.min(.45,op0*.6);return <svg key={tab+i} className="whim" viewBox="0 0 100 100" width={sz} height={sz} style={{left:`calc(${x}% - ${x>50?sz:0}px)`,top:`calc(120px + ${y} * .82)`,opacity:op,'--r':`${r}deg`,'--d':`${7+(i%4)*1.5}s`,'--dl':`${-(i*1.3)}s`}}>{DOOD[k](WC[ci%WC.length])}</svg>})}
  </div>}
 function App({init}){
- const [st,set]=useState(()=>{const b={...SEED,...init,toast:null};if(!b.brand.id)b.brand={...b.brand,id:uid()};if(!Array.isArray(b.brands)||!b.brands.length)b.brands=[b.brand];if(!Array.isArray(b.cal))b.cal=[];b.cal=b.cal.map(x=>x.brandId?x:{...x,brandId:b.brand.id});if(Array.isArray(b.posts)&&b.posts.length){const wd0=weekDates();b.cal=[...b.cal,...b.posts.filter(p=>!b.cal.some(c=>c.id===p.id)).map(p=>({id:p.id,date:ymd(wd0[p.day]||wd0[0]),time:p.time||'18:30',type:p.type||'Reel',title:String(p.caption||'Untitled post').split('\n')[0].slice(0,140),caption:p.caption||'',tags:p.tags||[],status:p.status||'Scheduled',pillar:'',notes:'',link:''}))]}b.posts=[];if(!Array.isArray(b.edits)){const o=init.edit;b.edits=o&&o.clips&&o.clips.length?[newEdit({...o,id:uid(),stage:'Cut'})]:[];b.activeEdit=b.edits[0]?.id||null}delete b.edit;if(!Array.isArray(b.carousels)||!b.carousels.length){const c0=newCarousel();b.carousels=[c0];b.activeCarousel=c0.id}if(!Array.isArray(b.carUploads))b.carUploads=[];return b});
+ const [st,set]=useState(()=>{const b={...SEED,...init,toast:null};if(!b.brand.id)b.brand={...b.brand,id:uid()};if(!Array.isArray(b.brands)||!b.brands.length)b.brands=[b.brand];if(!Array.isArray(b.cal))b.cal=[];b.cal=b.cal.map(x=>x.brandId?x:{...x,brandId:b.brand.id});if(Array.isArray(b.posts)&&b.posts.length){const wd0=weekDates();b.cal=[...b.cal,...b.posts.filter(p=>!b.cal.some(c=>c.id===p.id)).map(p=>({id:p.id,date:ymd(wd0[p.day]||wd0[0]),time:p.time||'18:30',type:p.type||'Reel',title:String(p.caption||'Untitled post').split('\n')[0].slice(0,140),caption:p.caption||'',tags:p.tags||[],status:p.status||'Scheduled',pillar:'',notes:'',link:''}))]}b.posts=[];if(!Array.isArray(b.edits)){const o=init.edit;b.edits=o&&o.clips&&o.clips.length?[newEdit({...o,id:uid(),stage:'Cut'})]:[];b.activeEdit=b.edits[0]?.id||null}delete b.edit;if(!Array.isArray(b.carousels)||!b.carousels.length){const c0=newCarousel();b.carousels=[c0];b.activeCarousel=c0.id}if(!Array.isArray(b.carUploads))b.carUploads=[];const m0=milestones(b);if(b.xpLog)Object.keys(m0).forEach(k=>{if(k.startsWith('q:'))delete m0[k]});b.xpLog=seenAll(b.xpLog,m0);return b});
  const [tab,setTab]=useState(()=>{const h=location.hash.slice(1);return TABS.some(t=>t.id===h)?h:'everything'});
  const [modal,setModal]=useState(false);const [bump,setBump]=useState(false);
  useEffect(()=>{const f=()=>{const h=location.hash.slice(1);if(TABS.some(t=>t.id===h))setTab(h)};addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[]);
@@ -2653,6 +2680,16 @@ function App({init}){
  useEffect(()=>{if(!st.toast)return;const id=setTimeout(()=>set(s=>({...s,toast:null})),2600);return()=>clearTimeout(id)},[st.toast]);
  const go=id=>{setTab(id);try{history.replaceState(null,'','#'+id)}catch{location.hash=id}scrollTo({top:0})};
  const award=(n,msg)=>{const before=lvl(stRef.current.xp).l;set(s=>({...s,xp:s.xp+n,toast:lvl(s.xp+n).l>before?`Level up! You are now Level ${lvl(s.xp+n).l} · ${lvl(s.xp+n).name}`:msg}));setBump(true);setTimeout(()=>setBump(false),600)};
+ // xpAuto is the part of xp paid here, so xp-xpAuto is what award() paid. seen is a ref because a fast second edit can render before our set() lands.
+ // Pay XP for whatever this change added or finished. If award() already paid for it, only quests are added on top.
+ const seen=useRef(st.xpLog);const paid=useRef({xp:st.xp-(st.xpAuto||0),toast:st.toast});
+ useEffect(()=>{const was=paid.current,byAward=st.xp-(st.xpAuto||0);const rose=byAward>was.xp,said=st.toast&&st.toast!==was.toast?st.toast:'';paid.current={xp:byAward,toast:st.toast};
+  const m=milestones(st);const fresh=Object.keys(m).filter(k=>!seen.current[k]);if(!fresh.length)return;seen.current=seenAll(seen.current,m);
+  const quests=fresh.filter(k=>k.startsWith('q:'));const best=rose?null:fresh.filter(k=>!k.startsWith('q:')).map(k=>m[k]).sort((a,b)=>b[0]-a[0])[0];
+  const n=quests.reduce((a,k)=>a+m[k][0],0)+(best?best[0]:0);
+  const msg=quests.length?`${m[quests[0]][1]} · +${n} XP`:n>=5?`${said||best[1]} · +${n} XP`:said;
+  set(s=>{const up=lvl(s.xp+n);return{...s,xp:s.xp+n,xpAuto:(s.xpAuto||0)+n,xpLog:seenAll(s.xpLog,m),toast:n&&up.l>lvl(s.xp).l?`Level up! You are now Level ${up.l} · ${up.name}`:msg||s.toast}});
+  if(n){setBump(true);setTimeout(()=>setBump(false),600)}},[st]);
  const L1=lvl(st.xp);
  const P={st,set,award,go};
  return <div className="min-h-screen">
