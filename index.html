@@ -732,6 +732,14 @@ const LTABS=[['media','Clapperboard','Media'],['audio','Music','Audio'],['text',
 
 /* ---------- LOCAL VIDEO SERVER ---------- */
 const IS_LOCAL=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const IS_GUEST=!window.claude&&!IS_LOCAL;
+function GuestBanner(){const [hide,setHide]=useState(()=>{try{return localStorage.getItem('viralstudio:guestNote')==='1'}catch{return false}});
+ if(!IS_GUEST||hide)return null;
+ return <div role="note" className="mb-5 flex items-start gap-3 rounded-2xl border border-line bg-card px-4 py-3">
+  <span className="shrink-0 w-8 h-8 rounded-full bg-coralsoft text-coraldeep grid place-items-center"><Ic n="UserRound" size={16}/></span>
+  <div className="min-w-0 flex-1 text-[13px] leading-snug"><div className="font-semibold text-ink">You're using ViralStudio as a guest</div><div className="text-mute mt-0.5">This is your own private sandbox. Everything you make is saved only in this browser, so nobody else, including the site's owner, can see or change it.</div></div>
+  <button onClick={()=>{setHide(true);try{localStorage.setItem('viralstudio:guestNote','1')}catch{}}} aria-label="Dismiss guest note" className="shrink-0 w-8 h-8 rounded-full grid place-items-center text-mute hover:text-ink hover:bg-sunk"><Ic n="X" size={15}/></button>
+ </div>}
 function useLocalApi(){const [s,setS]=useState(IS_LOCAL?undefined:null);useEffect(()=>{if(!IS_LOCAL)return;let ok=true;const ping=()=>fetch('/api/health').then(r=>r.ok?r.json():null).then(j=>ok&&setS(j?.ok?j:null)).catch(()=>ok&&setS(null));ping();const id=setInterval(ping,15000);return()=>{ok=false;clearInterval(id)}},[]);return s}
 const srvUpload=(file,onP)=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST','/api/video/upload');x.upload.onprogress=e=>e.lengthComputable&&onP(e.loaded/e.total);
  x.onload=()=>{let j=null;try{j=JSON.parse(x.responseText)}catch{}x.status<300&&j?res(j):rej(new Error(j?.error||`Upload failed (${x.status})`))};x.onerror=()=>rej(new Error('The video server is not reachable. Is npm run dev running?'));const f=new FormData();f.append('video',file);x.send(f)});
@@ -2666,6 +2674,7 @@ function App({init}){
     </div>
     <div className="order-3 sm:order-2 w-full sm:w-auto"><Search {...P}/></div>
     <div className="order-2 sm:order-4 ml-auto flex items-center gap-2">
+     {IS_GUEST&&<span title="Guest: your work stays private in this browser" className="flex items-center gap-1.5 px-3 min-h-[40px] rounded-full border border-line bg-card text-[12px] font-semibold text-mute"><Ic n="UserRound" size={14}/>Guest</span>}
      <div className={`flex items-center gap-2 pl-2 pr-3 min-h-[40px] rounded-full bg-card border border-line transition ${bump?'scale-105 border-coral':''}`} title={`${st.xp} XP · ${L1.next} to next level`}>
       <span className="w-7 h-7 rounded-full bg-coralsoft text-coraldeep grid place-items-center"><Ic n="Trophy" size={14}/></span>
       <div className="leading-none"><div className="text-[12px] font-semibold whitespace-nowrap">Level {L1.l} · {L1.name}</div><Meter v={L1.pct} className="w-20 mt-1"/></div>
@@ -2681,6 +2690,7 @@ function App({init}){
   </header>
   <Whimsy tab={tab}/>
   <main className="relative z-[1] max-w-[1240px] mx-auto px-4 py-6 sm:py-8">
+   <GuestBanner/>
    {tab==='brand'&&<Brand {...P}/>}{tab==='scripts'&&<Scripts {...P}/>}{tab==='edits'&&<Edits {...P}/>}
    {tab==='carousels'&&<Carousels key="car" {...P}/>}{tab==='posts'&&<Carousels key="post" kind="post" {...P}/>}{tab==='calendar'&&<Calendar {...P}/>}{tab==='trial'&&<Trial {...P}/>}{tab==='post'&&<Post {...P}/>}{tab==='everything'&&<Everything {...P}/>}
   </main>
