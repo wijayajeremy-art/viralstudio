@@ -14,19 +14,23 @@ tailwind.config={darkMode:['class','[data-theme=dark]'],theme:{extend:{
   fontFamily:{serif:['Fraunces','Georgia','serif'],script:['Caveat','cursive'],sans:['Inter','system-ui','sans-serif']}}}}
 </script>
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#fff5e4,#1f1812);--card:light-dark(#fffcf6,#2a2119);--sunk:light-dark(#fdebd0,#241c15);
---line:light-dark(#f3dcbd,#43352a);--ink:light-dark(#3a2617,#fbeedb);--mute:light-dark(#80624a,#bca58a);
---coral:light-dark(#c24c1c,#e8763a);--coral-deep:light-dark(#93380f,#ffb98a);--coral-soft:light-dark(#ffe3cc,#47271a);
---saffron:light-dark(#f2a93b,#f5b453);--sage:light-dark(#4d7c3a,#8fc078);--on-coral:light-dark(#ffffff,#2a1406)}
+:root,:root[data-theme=dark]{color-scheme:light}
+:root{
+--bg:light-dark(#f7ecdd,#1f1812);--card:light-dark(#fffaf2,#2a2119);--sunk:light-dark(#efdcc4,#241c15);
+--line:light-dark(#e2c9a8,#43352a);--ink:light-dark(#3a2213,#fbeedb);--mute:light-dark(#76553b,#bca58a);
+--coral:light-dark(#984414,#e8763a);--coral-deep:light-dark(#6e3210,#ffb98a);--coral-soft:light-dark(#f5d9bb,#47271a);
+--saffron:light-dark(#e0a02e,#f5b453);--sage:light-dark(#5f7f2e,#8fc078);--on-coral:light-dark(#ffffff,#2a1406)}
 .bg-coral.text-white,.bg-coral .text-white{color:var(--on-coral)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 .scroll{overflow-x:auto}
 input,textarea,select{font-size:16px;background:var(--card);color:var(--ink)}
 textarea{resize:vertical}
 :focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+.whim{position:absolute;animation:floaty var(--d,8s) ease-in-out infinite;animation-delay:var(--dl,0s);transform:rotate(var(--r,0deg))}
+@media (prefers-reduced-motion:reduce){.whim{animation:none}}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-10px) rotate(calc(var(--r,0deg) + 4deg))}}
 .no-sb::-webkit-scrollbar{display:none}.no-sb{scrollbar-width:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .t-amber{background:light-dark(#fff0c4,#3d2f0e);color:light-dark(#7d5200,#f5c766)}
@@ -60,7 +64,7 @@ const SEED={
  v:2,xp:0,
  brand:{name:'',handle:'',niche:'',followers:'',cta:'',colors:[],fonts:{title:'Fraunces',accent:'Caveat',caption:'Inter'},images:[],cover:null,pillars:[],dos:[],donts:[]},
  scripts:[],
- edits:[],activeEdit:null,carousels:null,activeCarousel:null,carUploads:[],
+ edits:[],activeEdit:null,carousels:null,activeCarousel:null,igPosts:null,activeIgPost:null,carUploads:[],
  trials:[],posts:[],cal:[],
 };
 const CAPSTYLES={pop:{n:'Bold pop',c:'font-extrabold text-[22px] uppercase text-white [text-shadow:0_3px_0_#000,0_0_12px_rgba(0,0,0,.5)]'},
@@ -73,7 +77,7 @@ const HOOKS=['Stop doing {x} like this.','You have been {x} wrong.','{n} things 
 const TAGSETS={Recipes:['#easyrecipes','#15minutemeals','#weeknightdinner','#homecooking'],Budget:['#budgetmeals','#cheapeats','#groceryhaul'],Hacks:['#kitchenhacks','#zerowaste','#pantrystaples'],Reach:['#reelsinstagram','#foodtok','#explorepage']};
 const LEVELS=[0,100,200,300,450,650,900,1200,1600];
 const LNAMES=['Newbie','Starter','Creator','Creator','Rising','Rising','Viral','Viral','Icon'];
-const TABS=[{id:'brand',n:'Brand',i:'Palette'},{id:'scripts',n:'Scripts',i:'FileText'},{id:'edits',n:'Edits',i:'Scissors'},{id:'carousels',n:'Carousels',i:'GalleryHorizontalEnd'},{id:'calendar',n:'Calendar',i:'CalendarDays'},{id:'trial',n:'Trial',i:'FlaskConical'},{id:'post',n:'Post',i:'Send'},{id:'everything',n:'Everything',i:'LayoutGrid'}];
+const TABS=[{id:'brand',n:'Brand',i:'Palette'},{id:'scripts',n:'Scripts',i:'FileText'},{id:'edits',n:'Edits',i:'Scissors'},{id:'carousels',n:'Carousels',i:'GalleryHorizontalEnd'},{id:'posts',n:'Posts',i:'Image'},{id:'calendar',n:'Calendar',i:'CalendarDays'},{id:'trial',n:'Trial',i:'FlaskConical'},{id:'post',n:'Publish',i:'Send'},{id:'everything',n:'Everything',i:'LayoutGrid'}];
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 
 const lvl=xp=>{let i=0;while(i<LEVELS.length-1&&xp>=LEVELS[i+1])i++;const lo=LEVELS[i],hi=LEVELS[i+1]??lo+500;return{l:i+1,name:LNAMES[i]||'Icon',pct:Math.min(100,(xp-lo)/(hi-lo)*100),next:hi-xp}};
@@ -85,11 +89,11 @@ const weekDates=()=>{const d=new Date();const off=(d.getDay()+6)%7;const m=new D
 const todayIdx=()=>(new Date().getDay()+6)%7;
 
 /* ---------- small UI ---------- */
-const Card=({className='',children,...p})=><div className={`bg-card border border-line rounded-2xl ${className}`} {...p}>{children}</div>;
+const Card=({className='',children,...p})=><div className={`bg-card border border-line rounded-2xl shadow-[0_1px_2px_rgba(58,34,19,.04)] ${className}`} {...p}>{children}</div>;
 const H=({title,accent,children})=>(
  <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
   <div className="flex flex-wrap items-baseline gap-x-3"><h1 className="font-serif text-[34px] sm:text-[42px] leading-[1.05] font-medium tracking-[-.01em]">{title}</h1>
-   <span className="font-script text-[24px] text-coral leading-none">{accent}</span></div>
+   <span className="text-[15px] text-mute leading-none">{accent}</span></div>
   <div className="flex flex-wrap gap-2">{children}</div>
  </div>);
 const Btn=({kind='ghost',className='',children,...p})=>{
@@ -126,19 +130,29 @@ const calFor=(st,id=st.brand.id)=>(st.cal||[]).filter(x=>(x.brandId||st.brand.id
 const updBrand=(set,id,p)=>set(s=>{const l=allBrands(s).map(x=>x.id===id?{...x,...p}:x);return{...s,brands:l,brand:s.brand.id===id?{...s.brand,...p}:s.brand}});
 
 function BrandSwitcher({st,set}){
- const list=allBrands(st);const [del,setDel]=useState(false);
+ const list=allBrands(st);const [del,setDel]=useState(false);const [ren,setRen]=useState(null);const [val,setVal]=useState('');
+ const startRen=x=>{setRen(x.id);setVal(x.name||'');setDel(false)};
+ const saveRen=()=>{if(!ren)return;const v=val.trim().slice(0,200);updBrand(set,ren,{name:v});setRen(null)};
  const sw=id=>{if(id===st.brand.id)return;set(s=>{const l=allBrands(s);const nb=l.find(x=>x.id===id);return nb?{...s,brands:l,brand:nb}:s});setDel(false)};
  const add=()=>{set(s=>{const l=allBrands(s);const nb={...BRAND0,id:uid()};return{...s,brands:[...l,nb],brand:nb,toast:'New brand added'}});setDel(false)};
- const remove=()=>{set(s=>{const l=allBrands(s).filter(x=>x.id!==s.brand.id);if(!l.length)return s;return{...s,brands:l,brand:l[0],cal:(s.cal||[]).filter(x=>(x.brandId||s.brand.id)!==s.brand.id),toast:'Brand and its calendar deleted'}});setDel(false)};
+ const remove=id=>{set(s=>{let l=allBrands(s).filter(x=>x.id!==id);const last=!l.length;if(last)l=[{...BRAND0,id:uid()}];const brand=s.brand.id===id?l[0]:s.brand;return{...s,brands:l,brand,cal:(s.cal||[]).filter(x=>(x.brandId||s.brand.id)!==id),toast:last?'Brand deleted · started a fresh one':'Brand and its calendar deleted'}});setDel(false)};
  const nm=x=>x.name||(x.handle?'@'+x.handle:'Untitled brand');
  const av=x=>{const im=(x.images||[]).find(i=>i.id===x.avatar);return im?<img src={im.src} alt="" className="w-full h-full object-cover"/>:<span className="text-[11px] font-semibold">{(x.name||x.handle||'?').slice(0,1).toUpperCase()}</span>};
  return <Card className="p-2 mb-4 flex flex-wrap items-center gap-1.5">
   <span className="text-[12px] text-mute px-2">Brands</span>
-  {list.map(x=>{const on=x.id===st.brand.id;return <button key={x.id} onClick={()=>sw(x.id)} aria-current={on?'true':undefined} className={`flex items-center gap-2 pl-1 pr-3 min-h-[38px] rounded-full border text-[14px] transition ${on?'bg-coral text-white border-coral':'bg-card border-line hover:border-mute'}`}>
-   <span className={`w-7 h-7 rounded-full overflow-hidden grid place-items-center ${on?'bg-white/25':'bg-sunk text-mute'}`}>{av(x)}</span><span className="max-w-[160px] truncate">{nm(x)}</span>{Object.values(x.social||{}).some(a=>a?.handle)&&<Ic n="Link" size={12} className="opacity-70"/>}</button>})}
+  {list.map(x=>{const on=x.id===st.brand.id;
+   if(ren===x.id)return <form key={x.id} onSubmit={e=>{e.preventDefault();saveRen()}} className="flex items-center gap-1.5 pl-1 pr-1 min-h-[38px] max-w-full rounded-full border-2 border-coral bg-card">
+    <span className="w-7 h-7 shrink-0 rounded-full overflow-hidden grid place-items-center bg-sunk text-mute">{av(x)}</span>
+    <span className="inline-grid max-w-full min-w-0 text-[14px]"><span aria-hidden="true" className="invisible whitespace-pre col-start-1 row-start-1 px-1 overflow-hidden">{(val||(x.handle?'@'+x.handle:'Brand name'))+' '}</span>
+    <input autoFocus value={val} onChange={e=>setVal(e.target.value)} onBlur={saveRen} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();setRen(null)}}} maxLength={200} placeholder={x.handle?'@'+x.handle:'Brand name'} aria-label="Brand name" size={1} className="col-start-1 row-start-1 w-full min-w-0 bg-transparent outline-none px-1"/></span>
+    <button type="submit" onMouseDown={e=>e.preventDefault()} aria-label="Save brand name" title="Save" className="w-7 h-7 shrink-0 grid place-items-center rounded-full bg-coral text-white"><Ic n="Check" size={14}/></button></form>;
+   return <span key={x.id} className={`group flex items-center max-w-full rounded-full border text-[14px] transition ${on?'bg-coral text-white border-coral':'bg-card border-line hover:border-mute'}`}>
+   <button onClick={()=>sw(x.id)} onDoubleClick={()=>startRen(x)} aria-current={on?'true':undefined} className="flex items-center gap-2 pl-1 pr-3 min-h-[38px] rounded-full min-w-0 text-left">
+   <span className={`w-7 h-7 rounded-full overflow-hidden grid place-items-center ${on?'bg-white/25':'bg-sunk text-mute'}`}>{av(x)}</span><span className="min-w-0 truncate">{nm(x)}</span>{Object.values(x.social||{}).some(a=>a?.handle)&&<Ic n="Link" size={12} className="opacity-70"/>}</button>
+   <button onClick={()=>startRen(x)} aria-label={`Rename ${nm(x)}`} title="Rename brand" className={`grid place-items-center h-7 rounded-full overflow-hidden transition-all w-0 opacity-0 group-hover:w-7 group-hover:opacity-100 group-hover:ml-[-6px] group-hover:mr-1.5 focus-visible:w-7 focus-visible:opacity-100 focus-visible:ml-[-6px] focus-visible:mr-1.5 ${on?'[@media(hover:none)]:w-7 [@media(hover:none)]:opacity-100 [@media(hover:none)]:ml-[-6px] [@media(hover:none)]:mr-1.5 hover:bg-white/20':'hover:bg-sunk text-mute hover:text-coral'}`}><Ic n="Pencil" size={13}/></button>
+   <button onClick={()=>{setRen(null);setDel(x.id)}} aria-label={`Delete ${nm(x)}`} title="Delete brand" className={`grid place-items-center h-7 rounded-full overflow-hidden transition-all w-0 opacity-0 group-hover:w-7 group-hover:opacity-100 group-hover:ml-[-4px] group-hover:mr-1.5 focus-visible:w-7 focus-visible:opacity-100 focus-visible:ml-[-4px] focus-visible:mr-1.5 ${on?'[@media(hover:none)]:w-7 [@media(hover:none)]:opacity-100 [@media(hover:none)]:ml-[-4px] [@media(hover:none)]:mr-1.5 hover:bg-white/20':'hover:bg-sunk text-mute hover:text-coral'}`}><Ic n="Trash2" size={13}/></button></span>})}
   <Btn kind="soft" onClick={add} className="!min-h-[38px]"><Ic n="Plus"/>New brand</Btn>
-  {list.length>1&&<div className="ml-auto flex items-center gap-1.5">{del?<><span className="text-[13px]">Delete “{nm(st.brand)}” and everything in it?</span><Btn onClick={remove} className="!min-h-[34px] !text-[13px] !border-coral !text-coraldeep">Delete</Btn><Btn onClick={()=>setDel(false)} className="!min-h-[34px] !text-[13px]">Cancel</Btn></>
-   :<button onClick={()=>setDel(true)} aria-label="Delete this brand" title="Delete this brand" className="w-9 h-9 grid place-items-center rounded-full text-mute hover:text-coral hover:bg-sunk"><Ic n="Trash2" size={15}/></button>}</div>}
+  {del&&(()=>{const x=list.find(y=>y.id===del);if(!x)return null;return <div role="alertdialog" aria-label="Confirm delete brand" className="w-full sm:w-auto sm:ml-auto flex flex-wrap items-center gap-1.5 rounded-full bg-coralsoft px-3 py-1"><Ic n="Trash2" size={14} className="text-coraldeep"/><span className="text-[13px]">Delete “{nm(x)}” and its calendar?{list.length===1?' A fresh blank brand takes its place.':''}</span><Btn onClick={()=>remove(x.id)} className="!min-h-[34px] !text-[13px] !border-coral !text-coraldeep">Delete</Btn><Btn onClick={()=>setDel(false)} className="!min-h-[34px] !text-[13px]">Cancel</Btn></div>})()}
  </Card>;
 }
 function SocialConnect({b,set}){
@@ -737,7 +751,7 @@ const LOOKS={'bold & punchy':{cap:'pop',per:2,pop:'hl'},'soft & minimal':{cap:'s
 const ROLES={a:['Talking','Mic'],b:['B-roll','Film'],g:['Graphic','Image'],m:['Music','Music'],c:['Card','Clapperboard']};
 const roleOf=m=>m.card?'c':m.role||(m.kind==='audio'?'m':m.kind==='image'?'g':(m.dur||0)>=8?'a':'b');
 const mmss=s=>{s=Math.max(0,Math.round(+s||0));return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
-const Tape=({className='',tone='coral'})=><span aria-hidden="true" className={`absolute h-[14px] w-[68px] opacity-80 ${className}`} style={{background:`repeating-linear-gradient(-45deg,${tone==='coral'?'#ef8a55':'#f5b94a'} 0 5px,${tone==='coral'?'#ffc4a0':'#ffe08a'} 5px 10px)`}}/>;
+const Tape=()=>null;const TapeOld=({className='',tone='coral'})=><span aria-hidden="true" className={`absolute h-[14px] w-[68px] opacity-80 ${className}`} style={{background:`repeating-linear-gradient(-45deg,${tone==='coral'?'#ef8a55':'#f5b94a'} 0 5px,${tone==='coral'?'#ffc4a0':'#ffe08a'} 5px 10px)`}}/>;
 const LB=({i,l,on,dis,act,children})=><button onClick={on} disabled={dis} title={l} aria-label={l} className={`h-8 min-w-8 px-1.5 inline-flex items-center justify-center gap-1 rounded-lg text-[12px] transition disabled:opacity-35 ${act?'bg-coral text-white':'text-mute hover:bg-sunk hover:text-ink'}`}><Ic n={i} size={15}/>{children}</button>;
 
 function Edits({st,set,award}){
@@ -1422,7 +1436,7 @@ Return ONLY JSON:
    {/* chat */}
    <div className="relative rounded-3xl bg-card border border-line p-4 pt-6 flex flex-col lg:h-[600px] min-h-[420px]">
     <Tape className="-top-1.5 left-6 -rotate-3"/>
-    <div className="flex items-baseline gap-2"><span className="font-script text-[26px] text-coral leading-none">the chat</span><span className="text-[10px] font-bold tracking-[.16em] uppercase text-mute">you × Claude</span></div>
+    <div className="flex items-baseline gap-2"><span className="text-[15px] font-semibold text-ink leading-none">the chat</span><span className="text-[10px] font-bold tracking-[.16em] uppercase text-mute">you × Claude</span></div>
     <div className="mt-3 rounded-2xl bg-sunk/60 p-2">
      <div className="flex items-center justify-between mb-1.5 px-1"><span className="text-[11px] font-semibold tracking-[.12em] uppercase text-mute">Raw footage · {e.media.length}</span><button onClick={()=>footRef.current?.click()} className="text-[12px] text-coral font-medium flex items-center gap-1 min-h-[28px]"><Ic n="Plus" size={13}/>Add footage</button></div>
      {!e.media.length?<button onClick={()=>footRef.current?.click()} onDragOver={x=>x.preventDefault()} onDrop={x=>{x.preventDefault();importFiles(x.dataTransfer.files)}} className="w-full rounded-xl border-2 border-dashed border-line py-4 text-[13px] text-mute hover:border-coral hover:text-coral">Drop your clips, photos and a song here</button>
@@ -1436,7 +1450,7 @@ Return ONLY JSON:
      <div className="justify-self-start max-w-[92%] rounded-2xl bg-coralsoft/70 px-3.5 py-2.5 text-[14px] leading-snug">{e.chat?.length?'Ready when you are.':'Hi! Tell me what this video is about, add your raw footage, and I\'ll cut it stage by stage: hook, b-roll, graphics, pop-outs, captions and sound.'}</div>
      {(e.chat||[]).map((m,i)=>m.role==='user'?<div key={i} className="justify-self-end max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[14px] text-white leading-snug shadow-sm" style={{background:'linear-gradient(135deg,var(--coral),var(--coraldeep))'}}>{m.text}</div>
       :<div key={i} className={`justify-self-start max-w-[92%] rounded-2xl px-3.5 py-2.5 text-[14px] leading-snug ${m.skip?'bg-sunk text-mute':'bg-coralsoft/70'}`}>
-       {m.stage&&!m.skip&&<span className="font-script text-[17px] text-coral mr-1.5">{DC.find(d=>d[0]===m.stage)?.[1]}:</span>}{m.text}{m.bold&&<b className="ml-1 whitespace-nowrap">{m.bold}.</b>}
+       {m.stage&&!m.skip&&<span className="text-[12px] font-semibold text-coral mr-1.5">{DC.find(d=>d[0]===m.stage)?.[1]}:</span>}{m.text}{m.bold&&<b className="ml-1 whitespace-nowrap">{m.bold}.</b>}
        {m.diff&&<div className="mt-1.5 rounded-xl bg-card border border-line px-2.5 py-1.5 text-[13px]"><s className="text-coral/80">{m.diff[0]}</s> <span className="text-mute">→</span> {m.diff[1]}</div>}</div>)}
      {(dcBusy||busy)&&<div className="justify-self-start rounded-2xl bg-coralsoft/70 px-3.5 py-2.5 text-[14px] flex items-center gap-2"><Ic n="Loader" size={14} className="animate-spin"/>{dcBusy?`Working on ${DC.find(d=>d[0]===dcBusy.k)?.[2]}${dcBusy.info?` · ${dcBusy.info}`:''}…`:'Revising…'}</div>}
      <div ref={chatEnd}/>
@@ -1462,8 +1476,8 @@ Return ONLY JSON:
        {!e.clips.length&&<div className="absolute inset-0 grid place-items-center text-center text-[13px] text-white/70 px-6 pointer-events-none">Your cut plays here</div>}
       </div>
      </div>
-     <div className="absolute -top-4 -right-6 w-[76px] h-[76px] rounded-full grid place-items-center text-center rotate-[8deg] shadow-md border-2 border-ink/10 pointer-events-none" style={{background:'#f3dc8a'}}>
-      <span className="font-script text-[19px] leading-[.95] text-ink px-1">{DC[Math.max(0,curI)][2]}</span></div>
+     <div className="hidden absolute -top-4 -right-6 w-[76px] h-[76px] rounded-full grid place-items-center text-center shadow-sm border border-line pointer-events-none" style={{background:'#f3dc8a'}}>
+      <span className="text-[12px] font-semibold leading-tight text-ink px-1">{DC[Math.max(0,curI)][2]}</span></div>
     </div>
     <div className="flex items-center gap-1 rounded-full bg-card border border-line px-2 py-1">
      <LB i="SkipBack" l="Back to start" on={()=>seek(0)}/>
@@ -1475,20 +1489,20 @@ Return ONLY JSON:
    {/* clapperboard + call sheet */}
    <div className="grid gap-4 w-full">
     <div className="relative pt-6">
-     <div className="absolute left-0 right-0 top-0 h-7 rounded-t-md origin-bottom-left -rotate-[4deg]" style={{background:'repeating-linear-gradient(-55deg,#2b1d17 0 16px,#f4ece1 16px 30px)',border:'2px solid #2b1d17'}}/>
+     <div className="absolute left-0 right-0 top-0 h-7 rounded-t-md origin-bottom-left" style={{background:'repeating-linear-gradient(-55deg,#2b1d17 0 16px,#f4ece1 16px 30px)',border:'2px solid #2b1d17'}}/>
      <div className="rounded-b-2xl rounded-t-sm text-[#f4ece1] overflow-hidden" style={{background:'#3a2620'}}>
       <div className="h-6" style={{background:'repeating-linear-gradient(-55deg,#2b1d17 0 16px,#f4ece1 16px 30px)'}}/>
       <div className="px-4 pt-2.5 pb-1 text-[10px] font-bold tracking-[.2em] uppercase opacity-80">The director's cut</div>
-      {[[['Scene',<span className="font-script text-[24px]">{dcBusy?DC[curI][2]:nDone>=DC.length?"that's a wrap":DC[Math.max(0,curI)][2]}</span>],['Take',<span className="font-serif text-[22px]">{nDone}<span className="opacity-50 text-[15px]"> / {DC.length}</span></span>]],
-        [['Runtime',<span className="font-serif text-[22px] whitespace-nowrap">{mmss(rawT)} <span className="text-coral">→ {mmss(dur)}</span></span>],['Director',<span className="font-script text-[22px]">{brand.handle?'@'+brand.handle:'you'}</span>]],
-        [['Reel',<span className="font-script text-[21px] leading-tight line-clamp-2">{e.title}</span>],['Look',<button onClick={()=>{const ks=Object.keys(LOOKS);upE({look:ks[(ks.indexOf(look)+1)%ks.length]},{hist:false})}} title="Tap to change the look (used by hook, pop-outs and captions)" className="font-script text-[19px] text-left leading-tight hover:text-coral">{look}</button>]]].map((row,ri)=>
+      {[[['Scene',<span className="font-serif text-[18px]">{dcBusy?DC[curI][2]:nDone>=DC.length?"that's a wrap":DC[Math.max(0,curI)][2]}</span>],['Take',<span className="font-serif text-[22px]">{nDone}<span className="opacity-50 text-[15px]"> / {DC.length}</span></span>]],
+        [['Runtime',<span className="font-serif text-[22px] whitespace-nowrap">{mmss(rawT)} <span className="text-coral">→ {mmss(dur)}</span></span>],['Director',<span className="font-serif text-[18px]">{brand.handle?'@'+brand.handle:'you'}</span>]],
+        [['Reel',<span className="font-serif text-[17px] leading-tight line-clamp-2">{e.title}</span>],['Look',<button onClick={()=>{const ks=Object.keys(LOOKS);upE({look:ks[(ks.indexOf(look)+1)%ks.length]},{hist:false})}} title="Tap to change the look (used by hook, pop-outs and captions)" className="font-serif text-[18px] text-left leading-tight hover:text-coral">{look}</button>]]].map((row,ri)=>
        <div key={ri} className="grid grid-cols-[1fr_92px] border-t border-white/15">{row.map(([l,v],ci)=><div key={l} className={`px-4 py-2 min-w-0 ${ci?'border-l border-white/15':''}`}><div className="text-[9px] font-bold tracking-[.18em] uppercase opacity-60">{l}</div>{v}</div>)}</div>)}
      </div>
     </div>
     <div className="relative rounded-3xl bg-card border border-line p-4 pt-5">
      <Tape className="-top-1.5 left-6 -rotate-2" tone="coral"/>
      <div className="text-[11px] font-bold tracking-[.16em] uppercase mb-2">Call sheet <span className="text-mute font-semibold">· what got done</span></div>
-     <div className="grid grid-cols-2 gap-x-4">{sheet.map(([l,v],i)=><div key={l} className="flex items-baseline justify-between border-b border-line/70 py-1.5"><span className="text-[10px] font-semibold tracking-[.1em] uppercase text-mute">{l}</span><span className={`font-script text-[22px] leading-none ${i===sheet.length-1?'text-coral underline decoration-coral':''}`}>{v}</span></div>)}</div>
+     <div className="grid grid-cols-2 gap-x-4">{sheet.map(([l,v],i)=><div key={l} className="flex items-baseline justify-between border-b border-line/70 py-1.5"><span className="text-[10px] font-semibold tracking-[.1em] uppercase text-mute">{l}</span><span className={`font-serif text-[18px] leading-none ${i===sheet.length-1?'text-coral underline decoration-coral':''}`}>{v}</span></div>)}</div>
     </div>
    </div>
   </div>
@@ -1519,7 +1533,7 @@ Return ONLY JSON:
      <LB i="ZoomIn" l="Zoom in" on={()=>setPps(p=>Math.min(240,p*1.4))}/><LB i="Maximize2" l="Fit timeline" on={()=>{const w=scrollRef.current?.clientWidth||800;setPps(clamp((w-20)/Math.max(5,dur+1),8,240))}}/></div>
    </div>
    <div className="flex border-t border-line" style={{height:TH2}}>
-    <div className="shrink-0 relative border-r border-line" style={{width:LW}}>{lanes.map(l=><span key={l.k} className="absolute left-2.5 font-script text-[16px] text-coral leading-none flex items-center" style={{top:l.top,height:Math.max(16,l.h)}}>{l.l}</span>)}</div>
+    <div className="shrink-0 relative border-r border-line" style={{width:LW}}>{lanes.map(l=><span key={l.k} className="absolute left-2.5 text-[11px] font-medium text-mute leading-none flex items-center" style={{top:l.top,height:Math.max(16,l.h)}}>{l.l}</span>)}</div>
     <div ref={scrollRef} className="flex-1 overflow-x-auto overflow-y-hidden relative">
      <div ref={contentRef} className="relative" style={{width:CW2,height:TH2}} onPointerDown={scrub}>
       <div className="absolute inset-x-0 top-0 border-b border-line cursor-pointer" style={{height:LR}}>
@@ -1608,7 +1622,7 @@ function InspoView({v,close,sampler,dnaOf,setV,usePace,useLook,useStyle,remove,h
  return <div className="fixed inset-0 z-50 grid place-items-center p-2 sm:p-5 bg-black/60" onMouseDown={x=>x.target===x.currentTarget&&close()}>
   <div role="dialog" aria-modal="true" aria-label="Inspo breakdown" className="w-full max-w-[1000px] max-h-[94vh] overflow-y-auto rounded-3xl shadow-2xl" style={{background:'#1b1612',color:'#efe6d8'}}>
    <div className="flex items-center gap-2 px-5 py-3 border-b border-[#2e2620] sticky top-0 z-10" style={{background:'#1b1612'}}>
-    <h2 className="font-serif text-[22px] truncate">{v.name}</h2><span className="font-script text-[20px] text-coral hidden sm:inline">why it went viral</span>
+    <h2 className="font-serif text-[22px] truncate">{v.name}</h2><span className="text-[14px] text-mute hidden sm:inline">why it went viral</span>
     <button onClick={close} aria-label="Close" className="ml-auto w-9 h-9 grid place-items-center rounded-full hover:bg-[#2a231d]"><Ic n="X" size={17}/></button></div>
    <div className="grid md:grid-cols-[300px_minmax(0,1fr)] gap-5 p-5">
     <div>
@@ -1656,7 +1670,8 @@ function InspoView({v,close,sampler,dnaOf,setV,usePace,useLook,useStyle,remove,h
 
 /* ---------- CAROUSELS ---------- */
 const SectionH=H;
-const CW=1080;const CH=f=>f==='1:1'?1080:1350;
+const CW=1080;const CH=f=>f==='1:1'?1080:f==='3:4'?1440:1350;
+const newIgPost=p=>({id:uid(),title:'Untitled post',format:'4:5',seamless:false,safe:true,slides:[{id:uid(),bg:'#ffffff',img:null}],els:[],...p});
 const newCarousel=p=>({id:uid(),title:'Untitled carousel',format:'4:5',seamless:false,safe:true,slides:Array.from({length:5},()=>({id:uid(),bg:'#ffffff',img:null})),els:[],...p});
 const ALLFONTS=[...new Set([...FONTS.title,...FONTS.accent,...FONTS.caption])];
 const tx=(role,text,x,y,w,size,o={})=>({id:uid(),type:'text',role,text,x,y,w,size,font:o.font||'Inter',weight:o.weight??400,italic:!!o.italic,color:o.color||'#2a211c',align:o.align||'left',lh:o.lh||1.15,upper:!!o.upper,rot:o.rot||0});
@@ -1740,12 +1755,13 @@ async function renderCarousel(car,findImg){
  return out;
 }
 
-function Carousels({st,set,award}){
- const cars=st.carousels||[];const car=cars.find(c=>c.id===st.activeCarousel)||cars[0];
+function Carousels({st,set,award,kind='car'}){
+ const P1=kind==='post';const CK=P1?'igPosts':'carousels',AK=P1?'activeIgPost':'activeCarousel',mk=P1?newIgPost:newCarousel,NOUN=P1?'post':'carousel',ST=P1?['Posts','one scroll-stopping image']:['Carousels','swipe-worthy, slide by slide'];
+ const cars=st[CK]||[];const car=cars.find(c=>c.id===st[AK])||cars[0];
  const b=st.brand;const ups=st.carUploads||[];const bank=b.images||[];
  const findImg=id=>ups.find(i=>i.id===id)||bank.find(i=>i.id===id);
  const [sel,setSel]=useState(null);const [act,setAct]=useState(0);const [editing,setEditing]=useState(null);
- const [drawer,setDrawer]=useState('inspo');const [zoom,setZoom]=useState(80);const [mode,setMode]=useState('framed');
+ const [drawer,setDrawer]=useState('inspo');const [zoom,setZoom]=useState(kind==='post'?110:80);const [mode,setMode]=useState('framed');
  const [exp,setExp]=useState(false);const [,force]=useState(0);
  const [sampler,setSampler]=useState(undefined);const [studio,setStudio]=useState(null);const inspoRef=useRef();
  const [aiP,setAiP]=useState('');const [aiScope,setAiScope]=useState('all');const [aiUse,setAiUse]=useState(true);const [aiBusy,setAiBusy]=useState(false);const [aiMsg,setAiMsg]=useState(null);
@@ -1754,7 +1770,7 @@ function Carousels({st,set,award}){
  const H=car?CH(car.format):1350;const k=zoom/100*440/H;const kRef=useRef(k);kRef.current=k;
  const gap=car?.seamless?0:28;
  useEffect(()=>{past.current=[];fut.current=[];setSel(null);setAct(0);force(x=>x+1)},[car?.id]);
- const setCar=fn=>set(s=>({...s,carousels:(s.carousels||[]).map(c=>c.id===carRef.current.id?(typeof fn==='function'?fn(c):{...c,...fn}):c)}));
+ const setCar=fn=>set(s=>({...s,[CK]:(s[CK]||[]).map(c=>c.id===carRef.current.id?(typeof fn==='function'?fn(c):{...c,...fn}):c)}));
  const commit=()=>{past.current.push(carRef.current);if(past.current.length>80)past.current.shift();fut.current=[];force(x=>x+1)};
  const change=fn=>{commit();setCar(fn)};
  const undo=()=>{const p=past.current.pop();if(!p)return;fut.current.push(carRef.current);setCar(()=>p);setSel(null);force(x=>x+1)};
@@ -1777,8 +1793,9 @@ function Carousels({st,set,award}){
   addEventListener('keydown',h);return()=>removeEventListener('keydown',h)},[]);
  const selRef=useRef(sel);selRef.current=sel;const fileRef=useRef();
 
- if(!car)return <div><SectionH title="Carousels" accent="swipe-worthy, slide by slide"/><Card className="p-10 grid place-items-center gap-3 text-center"><div className="font-serif text-[24px]">No carousels yet</div>
-  <Btn kind="primary" onClick={()=>{const c=newCarousel();set(s=>({...s,carousels:[c,...(s.carousels||[])],activeCarousel:c.id}))}}><Ic n="Plus"/>New carousel</Btn></Card></div>;
+ if(!car)return <div><SectionH title={ST[0]} accent={ST[1]}/><Card className="p-10 grid place-items-center gap-3 text-center"><div className="font-serif text-[24px]">No {NOUN}s yet</div>
+  {P1&&<div className="text-[14px] text-mute max-w-[420px]">Design single-image Instagram posts with your brand fonts and colours, then export a ready-to-post PNG.</div>}
+  <Btn kind="primary" onClick={()=>{const c=mk();set(s=>({...s,[CK]:[c,...(s[CK]||[])],[AK]:c.id}))}}><Ic n="Plus"/>New {NOUN}</Btn></Card></div>;
 
  const n=car.slides.length;
  const startDrag=(ev,el,hd)=>{if(editing===el.id)return;ev.stopPropagation();ev.preventDefault();setSel(el.id);setAct(Math.min(n-1,elSlide(el)));commit();
@@ -1829,14 +1846,20 @@ function Carousels({st,set,award}){
   return tx(role,m[0],X+90,H*.4,880,m[1],{font:m[2],weight:m[3],color:car.slides[act]?.bg==='#1f1a17'||car.slides[act]?.bg==='#2a211c'?'#ffffff':ink,lh:role==='body'?1.4:1.1})};
  const ELEMENTS=[['Rounded card','RectangleHorizontal',()=>sh('card',X+140,H*.3,800,500,{fill:'#ffffff',r:40,stroke:'#e9dfd2'})],['Pill badge','Pill',()=>sh('pill',X+90,90,300,80,{fill:ac,label:'NEW',color:'#ffffff'})],
   ['Arrow','MoveRight',()=>sh('arrow',X+700,H-220,260,70,{fill:ink,th:10})],['Divider line','Minus',()=>sh('line',X+90,H/2,900,6,{fill:ink})],['Circle','Circle',()=>sh('circle',X+390,H/2-150,300,300,{fill:ac})],
-  ['Swipe indicator','ChevronsRight',()=>sh('swipe',X+CW-330,H-170,250,80,{fill:ink,color:'#ffffff',label:'Swipe'})],['Sticky tag','StickyNote',()=>sh('sticky',X+600,200,360,300,{fill:'#f3c98b',label:'Sticky note',color:'#3a2c25',rot:-4,size:44,font:F.accent})]];
+  ...(P1?[]:[['Swipe indicator','ChevronsRight',()=>sh('swipe',X+CW-330,H-170,250,80,{fill:ink,color:'#ffffff',label:'Swipe'})]]),['Sticky tag','StickyNote',()=>sh('sticky',X+600,200,360,300,{fill:'#f3c98b',label:'Sticky note',color:'#3a2c25',rot:-4,size:44,font:F.accent})]];
  const inspos=st.inspos||[];const studioIns=inspos.find(x=>x.id===studio);
  const addInspos=async files=>{const out=[];for(const f of [...files].slice(0,6)){if(!f.type.startsWith('image/'))continue;const src=await shrink(f,1600,.88);if(!src)continue;const im=await loadImg(src);if(im)out.push({id:uid(),src,w:im.width,h:im.height,name:f.name.replace(/\.[^.]+$/,''),layers:[]})}
   if(out.length){set(s=>({...s,inspos:[...out,...(s.inspos||[])].slice(0,8)}));setStudio(out[0].id)}};
  const runAi=async ev=>{ev?.preventDefault?.();const req=aiP.trim();if(!req||!sampler||aiBusy)return;setAiBusy(true);setAiMsg(null);
-  try{let lim={};try{lim=await sampler.limits?.()||{}}catch{}const refs=aiUse&&lim.images?inspos.slice(0,4):[];const one=aiScope==='one';const n=one?1:car.slides.length;
+  try{let lim={};try{lim=await sampler.limits?.()||{}}catch{}const refs=aiUse&&lim.images?inspos.slice(0,4):[];const one=!P1&&aiScope==='one';const n=one?1:car.slides.length;
    const cur=one?car.els.filter(e=>elSlide(e)===act).map(e=>({type:e.type,kind:e.kind,role:e.role,text:e.text||e.label,x:e.x-act*CW,y:e.y,w:e.w,h:e.h})):null;
-   const prompt=`You design Instagram carousel slides. Each slide is ${CW}x${H} px. Coordinates are pixels inside one slide, origin top-left; keep 80 px margins and keep text clear of the bottom 120 px.
+   const prompt=P1?`You design a single-image Instagram feed post. The post is ${CW}x${H} px. Coordinates are pixels, origin top-left; keep 80 px margins.
+Request: ${req}
+Make exactly 1 slide: one bold, scroll-stopping idea that reads in under 3 seconds, with a clear focal point.
+${refs.length?`The ${refs.length} attached image${refs.length>1?'s are':' is'} the creator's inspiration: match the layout, type scale, colour palette and mood closely, but write new words.`:''}
+Brand: handle @${b.handle||'yourhandle'}, colours ${JSON.stringify((b.colors||[]).map(c=>c.hex).slice(0,5))}, fonts title ${F.title}, accent ${F.accent}, body ${F.caption}. Allowed fonts: ${ALLFONTS.join(', ')}.
+Return ONLY JSON: {"reply":"one short sentence","slides":[{"bg":"#RRGGBB","els":[{"type":"text","role":"heading|sub|body|accent","text":"...","x":80,"y":300,"w":900,"size":96,"font":"...","weight":700,"italic":false,"upper":false,"color":"#RRGGBB","align":"left|center|right","lh":1.05},{"type":"shape","kind":"${SHK.filter(x=>x!=='swipe').join('|')}","x":80,"y":1100,"w":420,"h":90,"fill":"#RRGGBB","color":"#RRGGBB","label":"text for pill or sticky","r":36}]}]}
+Text size is in px; headings usually 90-160, body 34-48. Up to 8 elements.`:`You design Instagram carousel slides. Each slide is ${CW}x${H} px. Coordinates are pixels inside one slide, origin top-left; keep 80 px margins and keep text clear of the bottom 120 px.
 Request: ${req}
 ${one?`Redesign only slide ${act+1} of ${car.slides.length}. Its current elements: ${JSON.stringify(cur).slice(0,2500)}`:`Make ${n} slides: a scroll-stopping hook first, one idea per slide, a save/follow call to action last.`}
 ${refs.length?`The ${refs.length} attached image${refs.length>1?'s are':' is'} the creator's inspiration: match the layout, type scale, colour palette and mood closely, but write new words.`:''}
@@ -1845,8 +1868,8 @@ Return ONLY JSON: {"reply":"one short sentence","slides":[{"bg":"#RRGGBB","els":
 Text size is in px; headings usually 80-150, body 34-48. Up to 8 elements per slide.`;
    const v=await sampler.json(prompt,{modelTier:'complex',...(refs.length?{images:refs.map(r=>d2b(r.src))}:{})});const got=aiSlides(v,H,one?act:0);if(!got.length)throw new Error('empty');
    if(one){const g=got[0];change(c=>({...c,slides:c.slides.map((s2,i)=>i===act?{...s2,bg:g.slide.bg}:s2),els:[...c.els.filter(e=>elSlide(e)!==act),...g.els]}))}
-   else change(c=>({...c,slides:got.map(g=>g.slide),els:got.flatMap(g=>g.els)}));
-   setSel(null);if(!one)setAct(0);setAiMsg({ok:1,t:String(v?.reply||'Done.').slice(0,200)});award?.(15,'AI carousel ready · +15 XP')}
+   else change(c=>({...c,slides:(P1?got.slice(0,1):got).map(g=>g.slide),els:(P1?got.slice(0,1):got).flatMap(g=>g.els)}));
+   setSel(null);if(!one)setAct(0);setAiMsg({ok:1,t:String(v?.reply||'Done.').slice(0,200)});award?.(15,P1?'AI post ready · +15 XP':'AI carousel ready · +15 XP')}
   catch(err){setAiMsg({t:err?.code==='rate_limited'?'Claude is busy right now. Try again in a minute.':err?.code==='not_granted'?'Asking Claude was not allowed on this page.':'That did not work. Nothing was changed.'})}finally{setAiBusy(false)}};
  const setInspo=(id,p)=>set(s=>({...s,inspos:(s.inspos||[]).map(x=>x.id===id?{...x,...(typeof p==='function'?p(x):p)}:x)}));
  const addLayers=async(ins,layers)=>{const im=await loadImg(ins.src);if(!im)return;const s2=Math.min(CW/ins.w,H/ins.h);const ox=act*CW+(CW-ins.w*s2)/2,oy=(H-ins.h*s2)/2;
@@ -1868,15 +1891,15 @@ Text size is in px; headings usually 80-150, body 34-48. Up to 8 elements per sl
  const toggle=(on,label,fn)=><button onClick={fn} role="switch" aria-checked={on} className="flex items-center gap-2 min-h-[36px] px-2.5 rounded-full hover:bg-sunk text-[13px]"><span className={`w-8 h-[18px] rounded-full relative transition ${on?'bg-coral':'bg-line'}`}><span className={`absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white shadow transition-all ${on?'left-[16px]':'left-[2px]'}`}/></span>{label}</button>;
 
  return <div>
-  <SectionH title="Carousels" accent="swipe-worthy, slide by slide"/>
+  <SectionH title={ST[0]} accent={ST[1]}/>
   {/* context bar */}
   <Card className="p-2.5 mb-3">
    <div className="flex flex-wrap items-center gap-2">
-    <select value={car.id} onChange={x=>set(s=>({...s,activeCarousel:x.target.value}))} aria-label="Switch carousel" className="rounded-full border border-line px-3 min-h-[38px] text-[13px] max-w-[160px]">{cars.map(c=><option key={c.id} value={c.id}>{c.title||'Untitled'}</option>)}</select>
-    <button title="New carousel" aria-label="New carousel" onClick={()=>{const c=newCarousel();set(s=>({...s,carousels:[...(s.carousels||[]),c],activeCarousel:c.id}))}} className={tb}><Ic n="Plus"/></button>
-    <button title="Delete carousel" aria-label="Delete carousel" onClick={()=>{if(!window.__veDel){window.__veDel=1;set(s=>({...s,toast:'Click delete again to remove this carousel'}));setTimeout(()=>window.__veDel=0,2500);return}window.__veDel=0;set(s=>{const r=(s.carousels||[]).filter(c=>c.id!==car.id);const l=r.length?r:[newCarousel()];return{...s,carousels:l,activeCarousel:l[0].id,toast:'Carousel deleted'}})}} className={tb}><Ic n="Trash2" size={15}/></button>
-    <input value={car.title} onChange={x=>setCar({title:x.target.value})} aria-label="Carousel title" className="font-serif text-[20px] bg-transparent border-b border-transparent hover:border-line focus:border-coral outline-none px-1 min-w-[120px] flex-1"/>
-    <div className="inline-flex p-1 rounded-full bg-sunk">{[['4:5','4:5 Portrait','1080×1350'],['1:1','1:1 Square','1080×1080']].map(([f,l,d])=><button key={f} onClick={()=>change({format:f})} className={`px-3 min-h-[32px] rounded-full text-[13px] font-medium whitespace-nowrap ${car.format===f?'bg-coral text-white':'text-mute hover:text-ink'}`}>{l} <span className="opacity-70 text-[11px] hidden sm:inline">{d}</span></button>)}</div>
+    <select value={car.id} onChange={x=>set(s=>({...s,[AK]:x.target.value}))} aria-label={`Switch ${NOUN}`} className="rounded-full border border-line px-3 min-h-[38px] text-[13px] max-w-[160px]">{cars.map(c=><option key={c.id} value={c.id}>{c.title||'Untitled'}</option>)}</select>
+    <button title={`New ${NOUN}`} aria-label={`New ${NOUN}`} onClick={()=>{const c=mk();set(s=>({...s,[CK]:[...(s[CK]||[]),c],[AK]:c.id}))}} className={tb}><Ic n="Plus"/></button>
+    <button title={`Delete ${NOUN}`} aria-label={`Delete ${NOUN}`} onClick={()=>{if(!window.__veDel){window.__veDel=1;set(s=>({...s,toast:`Click delete again to remove this ${NOUN}`}));setTimeout(()=>window.__veDel=0,2500);return}window.__veDel=0;set(s=>{const r=(s[CK]||[]).filter(c=>c.id!==car.id);const l=r.length?r:[mk()];return{...s,[CK]:l,[AK]:l[0].id,toast:P1?'Post deleted':'Carousel deleted'}})}} className={tb}><Ic n="Trash2" size={15}/></button>
+    <input value={car.title} onChange={x=>setCar({title:x.target.value})} aria-label={P1?"Post title":"Carousel title"} className="font-serif text-[20px] bg-transparent border-b border-transparent hover:border-line focus:border-coral outline-none px-1 min-w-[120px] flex-1"/>
+    <div className="inline-flex p-1 rounded-full bg-sunk">{[['4:5','4:5 Portrait','1080×1350'],['1:1','1:1 Square','1080×1080'],...(P1?[['3:4','3:4 Grid','1080×1440']]:[])].map(([f,l,d])=><button key={f} onClick={()=>change({format:f})} className={`px-3 min-h-[32px] rounded-full text-[13px] font-medium whitespace-nowrap ${car.format===f?'bg-coral text-white':'text-mute hover:text-ink'}`}>{l} <span className="opacity-70 text-[11px] hidden sm:inline">{d}</span></button>)}</div>
    </div>
    <div className="flex flex-wrap items-center gap-1 mt-2 pt-2 border-t border-line">
     <button onClick={undo} disabled={!past.current.length} className={tb} title="Undo (Ctrl/Cmd+Z)" aria-label="Undo"><Ic n="Undo2"/></button>
@@ -1885,13 +1908,13 @@ Text size is in px; headings usually 80-150, body 34-48. Up to 8 elements per sl
     <label className="flex items-center gap-2 px-2 text-[13px] text-mute"><Ic n="ZoomOut" size={15}/><input type="range" min="50" max="125" step="5" value={zoom} onChange={x=>setZoom(+x.target.value)} className="w-24 accent-[var(--coral)]" aria-label="Zoom"/><span className="w-10 tabular-nums text-ink">{zoom}%</span></label>
     <span className="w-px h-6 bg-line mx-1"/>
     {toggle(car.safe,'Safe zones',()=>setCar({safe:!car.safe}))}
-    {toggle(car.seamless,'Seamless grid',()=>change({seamless:!car.seamless}))}
+    {!P1&&toggle(car.seamless,'Seamless grid',()=>change({seamless:!car.seamless}))}
     <Btn kind="primary" className="ml-auto" onClick={()=>{setSel(null);setExp(true)}}><Ic n="Download"/>Export</Btn>
    </div>
   </Card>
   {/* selection toolbar */}
   <div className="min-h-[52px] mb-3 flex flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-card border border-line text-[13px]">
-   {!selEl&&<><span className="text-mute mr-1">Slide {act+1} of {n} · background</span>
+   {!selEl&&<><span className="text-mute mr-1">{P1?'Post background':`Slide ${act+1} of ${n} · background`}</span>
     <label className="relative w-8 h-8 rounded-full border border-line cursor-pointer" style={{background:car.slides[act]?.bg}} title="Slide colour"><input type="color" value={car.slides[act]?.bg||'#ffffff'} onFocus={commit} onChange={x=>setCar(c=>({...c,slides:c.slides.map((s,j)=>j===act?{...s,bg:x.target.value}:s)}))} className="absolute inset-0 opacity-0 cursor-pointer" aria-label="Slide colour"/></label>
     {['#ffffff','#f7f2ea','#1f1a17',...(b.colors||[]).map(c=>c.hex)].slice(0,9).map((c,i)=><button key={i} onClick={()=>applyColor(c)} aria-label={`Background ${c}`} className="w-6 h-6 rounded-full border border-line" style={{background:c}}/>)}
     {car.slides[act]?.img&&<button onClick={()=>change(c=>({...c,slides:c.slides.map((s,j)=>j===act?{...s,img:null}:s)}))} className="ml-1 text-coral font-medium min-h-[32px] px-2">Remove background image</button>}
@@ -1938,30 +1961,30 @@ Text size is in px; headings usually 80-150, body 34-48. Up to 8 elements per sl
       :<div className="text-[12px] text-mute">No inspo yet. Screenshots of carousels, posters or ads all work.</div>}
      <form onSubmit={runAi} className="mt-4 rounded-xl border border-line bg-sunk p-3">
       <label htmlFor="ai-prompt" className="text-[13px] font-semibold flex items-center gap-1.5"><Ic n="Sparkles" size={14} className="text-coral"/>Prompt for AI</label>
-      <textarea id="ai-prompt" value={aiP} onChange={x=>setAiP(x.target.value)} onKeyDown={x=>{if(x.key==='Enter'&&(x.metaKey||x.ctrlKey))runAi(x)}} rows={4} disabled={aiBusy} placeholder="e.g. 6 slides on morning habits that changed my skin, soft and minimal like my inspo" className="mt-2 w-full rounded-lg border border-line bg-card px-2.5 py-2 text-[13px] leading-snug resize-y"/>
-      <div className="flex gap-1 mt-2">{[['all','Whole carousel'],['one',`Slide ${act+1} only`]].map(([k,l])=><button type="button" key={k} onClick={()=>setAiScope(k)} aria-pressed={aiScope===k} className={`flex-1 min-h-[32px] rounded-full text-[12px] border ${aiScope===k?'bg-coral text-white border-coral':'border-line bg-card hover:border-coral'}`}>{l}</button>)}</div>
+      <textarea id="ai-prompt" value={aiP} onChange={x=>setAiP(x.target.value)} onKeyDown={x=>{if(x.key==='Enter'&&(x.metaKey||x.ctrlKey))runAi(x)}} rows={4} disabled={aiBusy} placeholder={P1?'e.g. a bold quote post about consistency, warm and minimal like my inspo':'e.g. 6 slides on morning habits that changed my skin, soft and minimal like my inspo'} className="mt-2 w-full rounded-lg border border-line bg-card px-2.5 py-2 text-[13px] leading-snug resize-y"/>
+      {!P1&&<div className="flex gap-1 mt-2">{[['all','Whole carousel'],['one',`Slide ${act+1} only`]].map(([k,l])=><button type="button" key={k} onClick={()=>setAiScope(k)} aria-pressed={aiScope===k} className={`flex-1 min-h-[32px] rounded-full text-[12px] border ${aiScope===k?'bg-coral text-white border-coral':'border-line bg-card hover:border-coral'}`}>{l}</button>)}</div>}
       {inspos.length>0&&<label className="flex items-center gap-2 mt-2 text-[12px] min-h-[28px]"><input type="checkbox" checked={aiUse} onChange={x=>setAiUse(x.target.checked)} className="w-4 h-4 accent-[var(--coral)]"/>Match the style of my inspo</label>}
       <Btn kind="primary" type="submit" className="w-full mt-2 disabled:opacity-50" disabled={!sampler||aiBusy||!aiP.trim()}><Ic n={aiBusy?'Loader':'Sparkles'}/>{aiBusy?'Designing…':'Generate'}</Btn>
       {aiMsg&&<div className={`text-[12px] mt-2 ${aiMsg.ok?'text-ink':'text-coral'}`}>{aiMsg.t}</div>}
       {!sampler&&<div className="text-[11px] text-mute mt-2">{sampler===undefined?'Connecting to Claude…':'Works when this page is open in Claude.'}</div>}
-      {sampler&&<div className="text-[11px] text-mute mt-2">{aiScope==='all'?'Replaces every slide.':`Replaces what is on slide ${act+1}.`} Undo brings them back.</div>}
+      {sampler&&<div className="text-[11px] text-mute mt-2">{P1?'Replaces what is on your post.':aiScope==='all'?'Replaces every slide.':`Replaces what is on slide ${act+1}.`} Undo brings it back.</div>}
      </form></>}
     {drawer==='text'&&<><div className="font-serif text-[19px] mb-3">Text</div><div className="grid gap-2">
      {[['heading','Add a heading',{fontFamily:`'${F.title}'`,fontSize:26,fontWeight:600}],['accent','Add an accent',{fontFamily:`'${F.accent}'`,fontSize:26,color:'var(--coral)'}],['sub','Add a subheading',{fontFamily:`'${F.caption}'`,fontSize:18,fontWeight:600}],['body','Add body text',{fontFamily:`'${F.caption}'`,fontSize:14}]].map(([r,l,s])=><button key={r} onClick={()=>addEl(textOf(r))} className="text-left rounded-xl border border-line px-3 py-2.5 hover:border-coral" style={s}>{l}</button>)}
-     <div className="text-[12px] text-mute">Adds to slide {act+1}, using your Brand fonts.</div></div></>}
+     <div className="text-[12px] text-mute">Adds to {P1?'your post':`slide ${act+1}`}, using your Brand fonts.</div></div></>}
     {drawer==='elements'&&<><div className="font-serif text-[19px] mb-3">Elements</div><div className="grid grid-cols-2 gap-2">
      {ELEMENTS.map(([l,ic,fn])=><button key={l} onClick={()=>addEl(fn())} className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-line min-h-[78px] text-[12px] hover:border-coral hover:text-coral"><Ic n={ic} size={22}/>{l}</button>)}</div></>}
     {drawer==='uploads'&&<><div className="font-serif text-[19px] mb-2">Uploads</div>
      <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={x=>{upload(x.target.files);x.target.value=''}}/>
      <button onClick={()=>fileRef.current?.click()} onDragOver={x=>x.preventDefault()} onDrop={x=>{x.preventDefault();upload(x.dataTransfer.files)}} className="w-full rounded-xl border-2 border-dashed border-line min-h-[80px] text-[13px] text-mute hover:border-coral hover:text-coral grid place-items-center"><span className="flex flex-col items-center gap-1"><Ic n="Upload" size={20}/>Upload or drop images</span></button>
      <div className="flex items-center gap-1 my-3 p-1 rounded-full bg-sunk text-[12px]">{[['framed','Framed media'],['bg','Background']].map(([m,l])=><button key={m} onClick={()=>setMode(m)} className={`flex-1 min-h-[30px] rounded-full font-medium ${mode===m?'bg-card shadow-sm':'text-mute'}`}>{l}</button>)}</div>
-     <div className="text-[12px] text-mute mb-2">Click to add to slide {act+1}, or drag onto any slide.</div>
+     <div className="text-[12px] text-mute mb-2">{P1?'Click to add to your post, or drag it onto the canvas.':`Click to add to slide ${act+1}, or drag onto any slide.`}</div>
      {[['Your uploads',ups],['From Brand → Image Bank',bank]].map(([l,list])=><div key={l} className="mb-3"><div className="text-[12px] font-medium mb-1.5">{l}</div>
       {list.length?<div className="grid grid-cols-3 gap-1.5">{list.map(im=><div key={im.id} className="relative group">
        <button draggable onDragStart={x=>{x.dataTransfer.setData('text/ve-img',im.id);x.dataTransfer.effectAllowed='copy'}} onClick={()=>placeImg(im.id,act)} className="block w-full aspect-square rounded-lg overflow-hidden border border-line hover:border-coral"><img src={im.src} alt={im.name} className="w-full h-full object-cover" draggable={false}/></button>
        {l==='Your uploads'&&<button aria-label="Remove upload" onClick={()=>set(s=>({...s,carUploads:(s.carUploads||[]).filter(x=>x.id!==im.id)}))} className="absolute top-0.5 right-0.5 w-6 h-6 rounded-full bg-black/55 text-white grid place-items-center opacity-0 group-hover:opacity-100 focus:opacity-100"><Ic n="X" size={11}/></button>}</div>)}</div>
        :<div className="text-[12px] text-mute">None yet.</div>}</div>)}</>}
-    {drawer==='brand'&&<><div className="font-serif text-[19px] mb-1">Brand Kit</div><div className="text-[12px] text-mute mb-3">From your Brand tab. Click a colour to apply it to the selection, or to the slide background.</div>
+    {drawer==='brand'&&<><div className="font-serif text-[19px] mb-1">Brand Kit</div><div className="text-[12px] text-mute mb-3">From your Brand tab. Click a colour to apply it to the selection, or to the {P1?'post':'slide'} background.</div>
      <div className="text-[12px] font-medium mb-1.5">Colours</div>
      {(b.colors||[]).length?<div className="flex flex-wrap gap-2 mb-4">{b.colors.map(c=><button key={c.id} onClick={()=>applyColor(c.hex)} className="text-center w-[52px]"><span className="block w-10 h-10 mx-auto rounded-full border border-line" style={{background:c.hex}}/><span className="block text-[10px] text-mute truncate mt-0.5">{c.name||c.hex}</span></button>)}</div>
       :<div className="text-[12px] text-mute mb-4">No brand colours yet. Add them in Brand → Colours.</div>}
@@ -1983,14 +2006,14 @@ Text size is in px; headings usually 80-150, body 34-48. Up to 8 elements per sl
          {car.safe&&<div className="absolute pointer-events-none border border-dashed border-[#1f7ae0]/60" style={{inset:64*k}}/>}
          {car.safe&&car.format==='4:5'&&<div className="absolute top-0 bottom-0 pointer-events-none border-x border-dashed border-[#1f7ae0]/40" style={{left:(CW-H*.75)/2*k,width:H*.75*k}}><span className="absolute bottom-1 left-1 text-[9px] text-[#1f7ae0]/80">grid crop 3:4</span></div>}
         </div>
-        <div className={`flex items-center gap-0.5 mt-2 text-[12px] ${act===i?'text-coraldeep':'text-mute'}`} onPointerDown={ev=>ev.stopPropagation()}>
+        {!P1&&<div className={`flex items-center gap-0.5 mt-2 text-[12px] ${act===i?'text-coraldeep':'text-mute'}`} onPointerDown={ev=>ev.stopPropagation()}>
          <button onClick={()=>setAct(i)} className="font-semibold px-1 min-h-[30px]">{i+1}</button>
          <span className="ml-auto flex">
           <button onClick={()=>slideOps.move(i,-1)} disabled={i===0} className="w-7 h-7 grid place-items-center rounded-full hover:bg-card disabled:opacity-30" aria-label={`Move slide ${i+1} left`}><Ic n="ChevronLeft" size={14}/></button>
           <button onClick={()=>slideOps.move(i,1)} disabled={i===n-1} className="w-7 h-7 grid place-items-center rounded-full hover:bg-card disabled:opacity-30" aria-label={`Move slide ${i+1} right`}><Ic n="ChevronRight" size={14}/></button>
           <button onClick={()=>slideOps.dup(i)} className="w-7 h-7 grid place-items-center rounded-full hover:bg-card" aria-label={`Duplicate slide ${i+1}`} title="Duplicate"><Ic n="Copy" size={13}/></button>
           <button onClick={()=>slideOps.del(i)} disabled={n<=1} className="w-7 h-7 grid place-items-center rounded-full hover:bg-card hover:text-coral disabled:opacity-30" aria-label={`Delete slide ${i+1}`} title="Delete"><Ic n="Trash2" size={13}/></button>
-         </span></div>
+         </span></div>}
        </div>})}
       </div>
       {car.seamless&&<div className="absolute left-0 top-0 pointer-events-none" style={{width:n*CW*k,height:H*k}}>
@@ -1999,12 +2022,12 @@ Text size is in px; headings usually 80-150, body 34-48. Up to 8 elements per sl
       </div>}
      </div>
     </div>
-    <button onClick={slideOps.add} onPointerDown={ev=>ev.stopPropagation()} className="absolute top-6 grid place-items-center rounded-[4px] border-2 border-dashed border-line text-mute hover:text-coral hover:border-coral bg-card/60" style={{left:24+n*CW*k+(n-1)*gap+20,width:Math.max(64,CW*k*.25),height:H*k}} aria-label="Add slide"><span className="flex flex-col items-center gap-1 text-[12px]"><Ic n="Plus" size={22}/>Slide</span></button>
-    <div style={{width:24+n*CW*k+(n-1)*gap+20+Math.max(64,CW*k*.25)+24,height:1}}/>
+    {!P1&&<button onClick={slideOps.add} onPointerDown={ev=>ev.stopPropagation()} className="absolute top-6 grid place-items-center rounded-[4px] border-2 border-dashed border-line text-mute hover:text-coral hover:border-coral bg-card/60" style={{left:24+n*CW*k+(n-1)*gap+20,width:Math.max(64,CW*k*.25),height:H*k}} aria-label="Add slide"><span className="flex flex-col items-center gap-1 text-[12px]"><Ic n="Plus" size={22}/>Slide</span></button>}
+    <div style={{width:P1?48+CW*k:24+n*CW*k+(n-1)*gap+20+Math.max(64,CW*k*.25)+24,height:1}}/>
    </div>
   </div>
   {studioIns&&<LayerStudio ins={studioIns} sampler={sampler} setInspo={setInspo} close={()=>setStudio(null)} onAdd={addLayers} slideNo={act+1}/>}
-  {exp&&<ExportModal car={car} findImg={findImg} close={()=>setExp(false)} award={award} set={set}/>}
+  {exp&&<ExportModal car={car} post={P1} findImg={findImg} close={()=>setExp(false)} award={award} set={set}/>}
  </div>;
 }
 
@@ -2051,7 +2074,7 @@ List layers from back to front. At most 30 layers.`;
  return <div className="fixed inset-0 z-50 grid place-items-center p-2 sm:p-5 bg-black/55" onMouseDown={e=>e.target===e.currentTarget&&close()}>
   <div role="dialog" aria-modal="true" aria-label="Inspo layers" className="w-full max-w-[1180px] max-h-[94vh] bg-card border border-line rounded-3xl shadow-2xl flex flex-col overflow-hidden">
    <div className="flex items-center gap-2 px-5 py-3 border-b border-line">
-    <h2 className="font-serif text-[24px]">Inspo layers</h2><span className="font-script text-[20px] text-coral hidden sm:inline">take it apart, piece by piece</span>
+    <h2 className="font-serif text-[24px]">Inspo layers</h2><span className="text-[14px] text-mute hidden sm:inline">take it apart, piece by piece</span>
     <button onClick={close} aria-label="Close" className="ml-auto w-9 h-9 grid place-items-center rounded-full hover:bg-sunk"><Ic n="X" size={17}/></button>
    </div>
    <div className="flex-1 min-h-0 grid md:grid-cols-[minmax(0,1fr)_340px]">
@@ -2099,29 +2122,29 @@ List layers from back to front. At most 30 layers.`;
  </div>;
 }
 
-function ExportModal({car,findImg,close,award,set}){
+function ExportModal({car,post,findImg,close,award,set}){
  const [pngs,setPngs]=useState(null);const [dl,setDl]=useState(undefined);const [busy,setBusy]=useState(false);const canv=useRef([]);
  useEffect(()=>{let ok=true;renderCarousel(car,findImg).then(cs=>{if(!ok)return;canv.current=cs;setPngs(cs.map(c=>c.toDataURL('image/png')))});
   const u=window.claude?.use;if(u)u('downloads').then(d=>ok&&setDl(d||null)).catch(()=>ok&&setDl(null));else setDl(null);
   const k=e=>e.key==='Escape'&&close();addEventListener('keydown',k);return()=>{ok=false;removeEventListener('keydown',k)}},[]);
- const base=(car.title||'carousel').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'carousel';
+ const base=(car.title||(post?'post':'carousel')).replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||(post?'post':'carousel');
  const blobOf=c=>new Promise(r=>c.toBlob(r,'image/png'));
  const err=e=>set(s=>({...s,toast:e?.code==='declined'?'Save cancelled':e?.code==='rate_limited'?'One save at a time — try again in a moment':'Could not save the file here'}));
- const saveOne=async i=>{try{await dl.save({filename:`${base}-${i+1}.png`,data:await blobOf(canv.current[i])});set(s=>({...s,toast:`Slide ${i+1} saved`}))}catch(e){err(e)}};
+ const saveOne=async i=>{try{await dl.save({filename:post?`${base}.png`:`${base}-${i+1}.png`,data:await blobOf(canv.current[i])});if(post)award(20,'Post exported · +20 XP');set(s=>({...s,toast:post?'Post saved':`Slide ${i+1} saved`}))}catch(e){err(e)}};
  const saveZip=async()=>{setBusy(true);try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');const z=new window.JSZip();
   for(let i=0;i<canv.current.length;i++)z.file(`${base}-${String(i+1).padStart(2,'0')}.png`,await blobOf(canv.current[i]));
   const blob=await z.generateAsync({type:'blob'});await dl.save({filename:`${base}.zip`,data:blob});award(30,'Carousel exported · +30 XP')}catch(e){err(e)}finally{setBusy(false)}};
  return <div className="fixed inset-0 z-50 grid place-items-center p-3 sm:p-6 bg-black/45" onMouseDown={e=>e.target===e.currentTarget&&close()}>
-  <div role="dialog" aria-modal="true" aria-label="Export carousel" className="w-full max-w-[880px] max-h-[92vh] overflow-y-auto bg-card border border-line rounded-3xl shadow-2xl p-5 sm:p-6">
-   <div className="flex items-baseline gap-2 mb-1"><h2 className="font-serif text-[28px]">Export</h2><span className="font-script text-[22px] text-coral">ready to post</span>
+  <div role="dialog" aria-modal="true" aria-label={post?"Export post":"Export carousel"} className="w-full max-w-[880px] max-h-[92vh] overflow-y-auto bg-card border border-line rounded-3xl shadow-2xl p-5 sm:p-6">
+   <div className="flex items-baseline gap-2 mb-1"><h2 className="font-serif text-[28px]">Export</h2><span className="text-[14px] text-mute">ready to post</span>
     <button onClick={close} aria-label="Close" className="ml-auto w-9 h-9 grid place-items-center rounded-full hover:bg-sunk"><Ic n="X" size={17}/></button></div>
-   <div className="text-[13px] text-mute mb-4">{car.slides.length} PNG slides at {CW}×{CH(car.format)}{car.seamless?' · seamless, cut at each seam':''}.</div>
-   {!pngs?<div className="py-16 text-center text-mute">Rendering slides…</div>:
-    <div className="flex gap-3 overflow-x-auto pb-2 snap-x">{pngs.map((p,i)=><div key={i} className="shrink-0 w-[150px] snap-start"><img src={p} alt={`Slide ${i+1}`} className="w-full rounded-lg border border-line"/>
-     <div className="flex items-center justify-between mt-1 text-[12px]"><span className="text-mute">Slide {i+1}</span>{dl&&<button onClick={()=>saveOne(i)} className="text-coral font-medium min-h-[30px]">Save PNG</button>}</div></div>)}</div>}
+   <div className="text-[13px] text-mute mb-4">{post?'1 PNG image':`${car.slides.length} PNG slides`} at {CW}×{CH(car.format)}{car.seamless?' · seamless, cut at each seam':''}.</div>
+   {!pngs?<div className="py-16 text-center text-mute">{post?'Rendering your post…':'Rendering slides…'}</div>:
+    <div className="flex gap-3 overflow-x-auto pb-2 snap-x">{pngs.map((p,i)=><div key={i} className={`shrink-0 snap-start ${post?'w-[300px] mx-auto':'w-[150px]'}`}><img src={p} alt={post?'Post preview':`Slide ${i+1}`} className="w-full rounded-lg border border-line"/>
+     <div className="flex items-center justify-between mt-1 text-[12px]"><span className="text-mute">{post?'Post':`Slide ${i+1}`}</span>{dl&&!post&&<button onClick={()=>saveOne(i)} className="text-coral font-medium min-h-[30px]">Save PNG</button>}</div></div>)}</div>}
    <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-line">
-    {dl?<Btn kind="primary" disabled={!pngs||busy} onClick={saveZip}><Ic n="Download"/>{busy?'Zipping…':'Save all slides (.zip)'}</Btn>
-     :<div className="text-[13px] text-mute">{dl===undefined?'Checking whether this page can save files…':'Saving files works when this page is open in Claude. You can still right-click a slide preview to save it.'}</div>}
+    {dl?(post?<Btn kind="primary" disabled={!pngs} onClick={()=>saveOne(0)}><Ic n="Download"/>Save PNG</Btn>:<Btn kind="primary" disabled={!pngs||busy} onClick={saveZip}><Ic n="Download"/>{busy?'Zipping…':'Save all slides (.zip)'}</Btn>)
+     :<div className="text-[13px] text-mute">{dl===undefined?'Checking whether this page can save files…':'Saving files works when this page is open in Claude. You can still right-click the preview to save it.'}</div>}
    </div>
   </div>
  </div>;
@@ -2197,7 +2220,7 @@ function Post({st,set,award,go}){
  const tgl=x=>setTags(t=>t.includes(x)?t.filter(y=>y!==x):t.length>=8?t:[...t,x]);
  const full=cap+(tags.length?'\n\n'+tags.join(' '):'');
  return <div>
-  <H title="Post" accent="the right reel, the right hour">
+  <H title="Publish" accent="the right reel, the right hour">
    <Btn onClick={()=>go('calendar')}><Ic n="CalendarDays"/>Full calendar</Btn>
    <Btn onClick={()=>{navigator.clipboard?.writeText(full).then(()=>set(s=>({...s,toast:'Caption copied'}))).catch(()=>set(s=>({...s,toast:'Copy was blocked here'})))}}><Ic n="Copy"/>Copy caption</Btn>
   </H>
@@ -2280,8 +2303,8 @@ function Calendar({st,set,award,go}){
  const linked=new Set((st.cal||[]).map(x=>x.link).filter(Boolean));
  const pool=[...(st.scripts||[]).map(s=>({k:'s:'+s.id,type:'Reel',title:s.title||s.hook||'Untitled script',from:'Script',tab:'scripts'})),
   ...(st.edits||[]).map(e=>({k:'e:'+e.id,type:'Reel',title:e.title||'Untitled edit',from:'Edit',tab:'edits'})),
-  ...(st.carousels||[]).filter(c=>c.els?.length).map(c=>({k:'c:'+c.id,type:'Carousel',title:c.title||'Untitled carousel',from:'Carousel',tab:'carousels'}))].filter(p=>!linked.has(p.k));
- const linkInfo=k=>{if(!k)return null;const [t,id]=k.split(':');if(t==='s'){const s=(st.scripts||[]).find(x=>x.id===id);return s&&{n:s.title||s.hook||'Script',tab:'scripts',l:'Script'}}if(t==='e'){const e=(st.edits||[]).find(x=>x.id===id);return e&&{n:e.title||'Edit',tab:'edits',l:'Edit'}}const c=(st.carousels||[]).find(x=>x.id===id);return c&&{n:c.title||'Carousel',tab:'carousels',l:'Carousel'}};
+  ...(st.carousels||[]).filter(c=>c.els?.length).map(c=>({k:'c:'+c.id,type:'Carousel',title:c.title||'Untitled carousel',from:'Carousel',tab:'carousels'})),...(st.igPosts||[]).filter(c=>c.els?.length).map(c=>({k:'p:'+c.id,type:'Photo',title:c.title||'Untitled post',from:'Post',tab:'posts'}))].filter(p=>!linked.has(p.k));
+ const linkInfo=k=>{if(!k)return null;const [t,id]=k.split(':');if(t==='s'){const s=(st.scripts||[]).find(x=>x.id===id);return s&&{n:s.title||s.hook||'Script',tab:'scripts',l:'Script'}}if(t==='e'){const e=(st.edits||[]).find(x=>x.id===id);return e&&{n:e.title||'Edit',tab:'edits',l:'Edit'}}if(t==='p'){const p=(st.igPosts||[]).find(x=>x.id===id);return p&&{n:p.title||'Post',tab:'posts',l:'Post design'}}const c=(st.carousels||[]).find(x=>x.id===id);return c&&{n:c.title||'Carousel',tab:'carousels',l:'Carousel'}};
  const openNew=(date,p={})=>setEdit({id:null,brandId:target,date,time:'18:30',type:'Reel',title:'',status:'Idea',pillar:'',notes:'',link:'',...p});
  const save=()=>{const v=edit;if(!v.title.trim())return;if(v.id)upC(v.id,{...v,title:v.title.trim()});else{setCal(c=>[...c,{...v,brandId:v.brandId||target,id:uid(),title:v.title.trim()}]);award(10,`Planned for ${pd(v.date).toLocaleDateString('en-US',{month:'short',day:'numeric'})} · +10 XP`)}setEdit(null)};
  const del=id=>{setCal(c=>c.filter(x=>x.id!==id));setEdit(null)};
@@ -2309,11 +2332,16 @@ Return ONLY JSON: {"items":[{"date":"YYYY-MM-DD","time":"HH:MM","type":"Reel|Car
   className={`w-full text-left rounded-lg px-1.5 py-1 text-[11px] leading-tight bg-card border hover:border-coral transition ${x.status==='Posted'?'opacity-55 border-line':x.status==='Idea'?'border-dashed border-mute':'border-line'}`} style={c?{boxShadow:`inset 3px 0 0 ${c}`}:undefined}>
   <div className="flex items-center gap-1 font-semibold">{ALL&&<span title={brandName(bOf(bid(x)))} className="w-2 h-2 rounded-full shrink-0" style={{background:bdot(x)}}/>}<Ic n={ctIcon(x.type)} size={11} className="shrink-0 text-coral"/>{!compact&&<span className="text-mute font-normal">{x.time}</span>}{x.status==='Posted'&&<Ic n="Check" size={11} className="ml-auto text-[var(--sage)]"/>}</div>
   <div className={`${compact?'truncate':'line-clamp-2'}`}>{x.title}</div></button>};
- const dayCell=(d,i)=>{const k=ymd(d);const items=byDay[k]||[];const out=d.getMonth()!==mon.getMonth();const isT=k===today;
+ const DSTAT=[['done','Done','Check','bg-[#e3f2d9] text-[#3f6b30] border-[#b9dca6]'],['progress','In Progress','Clock','bg-[#fff0c4] text-[#7d5200] border-[#f3d27a]'],['todo','Not Started','Circle','bg-[#f3ebe1] text-[#6e5a47] border-[#e2d3c0]']];
+ const dayStat=b.dayStatus||{};const [menuDay,setMenuDay]=useState(null);
+ const setDay=(k,v)=>{setMenuDay(null);set(s=>{const l=allBrands(s);const cur=l.find(x=>x.id===target);if(!cur)return s;const ds={...(cur.dayStatus||{})};if(ds[k]===v)delete ds[k];else ds[k]=v;const nb={...cur,dayStatus:ds};return{...s,brands:l.map(x=>x.id===target?nb:x),brand:s.brand.id===target?nb:s.brand}})};
+ const dayCell=(d,i)=>{const k=ymd(d);const items=byDay[k]||[];const out=d.getMonth()!==mon.getMonth();const isT=k===today;const ds=!ALL&&DSTAT.find(x=>x[0]===dayStat[k]);
   return <div key={k} onClick={()=>openNew(k)} onDragOver={ev=>{ev.preventDefault();setOver(k)}} onDragLeave={()=>setOver(o=>o===k?null:o)} onDrop={ev=>drop(k,ev)} role="button" tabIndex={0} aria-label={`${d.toDateString()}, ${items.length} planned`} onKeyDown={ev=>ev.key==='Enter'&&openNew(k)}
    className={`group relative min-h-[96px] sm:min-h-[118px] p-1 sm:p-1.5 border-line cursor-pointer transition ${i%7?'border-l':''} ${i>=7?'border-t':''} ${over===k?'bg-coralsoft':out?'bg-sunk':'bg-card'} hover:bg-coralsoft`}>
-   <div className="flex items-center justify-between mb-1"><span className={`text-[12px] sm:text-[13px] ${isT?'w-6 h-6 grid place-items-center rounded-full bg-coral text-white font-semibold':out?'text-mute opacity-50':'text-mute'}`}>{d.getDate()}</span><Ic n="Plus" size={13} className="text-mute opacity-0 group-hover:opacity-100"/></div>
-   <div className="grid gap-1">{items.slice(0,3).map(x=><Item key={x.id} x={x} compact/>)}{items.length>3&&<span className="text-[11px] text-mute px-1">+{items.length-3} more</span>}</div></div>};
+   <div className="flex items-center justify-between mb-1"><span className={`text-[12px] sm:text-[13px] ${isT?'w-6 h-6 grid place-items-center rounded-full bg-coral text-white font-semibold':out?'text-mute opacity-50':'text-mute'}`}>{d.getDate()}</span>{ds&&<span className={`ml-1 mr-auto inline-flex items-center gap-0.5 rounded-full border px-1.5 text-[10px] font-semibold leading-[16px] whitespace-nowrap ${ds[3]}`}><Ic n={ds[2]} size={10}/><span className="hidden sm:inline">{ds[1]}</span></span>}{!ALL&&<button onClick={ev=>{ev.stopPropagation();setMenuDay(m=>m===k?null:k)}} aria-label={`Set status for ${d.toDateString()}`} aria-expanded={menuDay===k} className="hidden [@media(hover:none)]:grid ml-auto w-6 h-6 place-items-center rounded-full text-mute hover:bg-sunk"><Ic n="ListChecks" size={13}/></button>}<Ic n="Plus" size={13} className="text-mute opacity-0 group-hover:opacity-100 [@media(hover:none)]:hidden"/></div>
+   <div className="grid gap-1">{items.slice(0,3).map(x=><Item key={x.id} x={x} compact/>)}{items.length>3&&<span className="text-[11px] text-mute px-1">+{items.length-3} more</span>}</div>
+   {!ALL&&<div role="group" aria-label={`Status for ${d.toDateString()}`} onClick={ev=>ev.stopPropagation()} onKeyDown={ev=>ev.stopPropagation()} className={`absolute bottom-1 z-30 flex flex-col gap-px p-0.5 rounded-lg bg-card border border-line shadow-md min-w-[116px] ${i%7>=4?'right-1':'left-1'} ${menuDay===k?'opacity-100 pointer-events-auto':'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'} transition`} style={{width:'calc(100% - 8px)'}}>
+    {DSTAT.map(([v,l,ic,cls])=>{const on=dayStat[k]===v;return <button key={v} onClick={()=>setDay(k,v)} aria-pressed={on} title={on?`Clear ${l}`:`Mark ${l}`} className={`flex items-center gap-1 min-h-[22px] px-1.5 rounded-md border text-[11px] font-semibold whitespace-nowrap overflow-hidden text-left transition ${on?cls:'border-transparent text-ink hover:bg-sunk'}`}><Ic n={ic} size={11} className="shrink-0"/><span className="truncate">{l}</span>{on&&<Ic n="X" size={10} className="ml-auto shrink-0 opacity-60"/>}</button>})}</div>}</div>};
  const agenda=Object.keys(byDay).filter(k=>{const d=pd(k);return d.getMonth()===mon.getMonth()&&d.getFullYear()===mon.getFullYear()}).sort();
  const typeCount=CTYPES.map(([t])=>[t,inMonth.filter(x=>x.type===t).length]).filter(x=>x[1]);
  return <div>
@@ -2363,7 +2391,7 @@ Return ONLY JSON: {"items":[{"date":"YYYY-MM-DD","time":"HH:MM","type":"Reel|Car
      <div className="flex items-baseline justify-between text-[13px]"><span>This week</span><span className="text-mute">{wk} / {goal}</span></div><Meter v={Math.min(100,wk/goal*100)} className="mt-1"/>
      {ALL?<div className="text-[12px] text-mute mt-2">Goals of all {brands.length} brands added up. Open a brand's calendar to change its goal.</div>:<label className="flex items-center gap-2 mt-2 text-[12px] text-mute">Weekly goal<select value={goal} onChange={x=>updBrand(set,b.id,{calGoal:+x.target.value})} className="rounded-full border border-line px-2 min-h-[30px] bg-card text-ink">{[1,2,3,4,5,6,7,10,14].map(n=><option key={n} value={n}>{n} posts</option>)}</select></label>}</Card>
     <Card className="p-4"><div className="font-serif text-[19px]">Ready to schedule</div><div className="text-[12px] text-mute mb-2">Drag onto a day, or click to plan it.</div>
-     {!pool.length&&<div className="text-[13px] text-mute">Scripts, edits and carousels you make show up here until they're on the calendar.</div>}
+     {!pool.length&&<div className="text-[13px] text-mute">Scripts, edits, carousels and posts you make show up here until they're on the calendar.</div>}
      <div className="grid gap-1.5 max-h-[340px] overflow-y-auto">{pool.slice(0,30).map(p=><button key={p.k} draggable onDragStart={ev=>{setDrag(p);ev.dataTransfer.effectAllowed='copy';try{ev.dataTransfer.setData('text/plain',p.k)}catch{}}} onDragEnd={()=>{setDrag(null);setOver(null)}}
       onClick={()=>openNew(today,{title:p.title,type:p.type,link:p.k,status:'Draft'})} className="text-left rounded-xl border border-line p-2 hover:border-coral flex items-center gap-2 cursor-grab">
       <Ic n={p.from==='Carousel'?'GalleryHorizontalEnd':p.from==='Edit'?'Scissors':'FileText'} size={14} className="text-coral shrink-0"/><span className="flex-1 min-w-0"><span className="block text-[13px] truncate">{p.title}</span><span className="block text-[11px] text-mute">{p.from}</span></span><Ic n="GripVertical" size={14} className="text-mute"/></button>)}</div></Card>
@@ -2382,7 +2410,7 @@ Return ONLY JSON: {"items":[{"date":"YYYY-MM-DD","time":"HH:MM","type":"Reel|Car
      <div><Label>Content pillar</Label>{(()=>{const ep=bOf(edit.brandId||target).pillars||[];return ep.length?<div className="flex flex-wrap gap-1.5"><Chip type="button" on={!edit.pillar} onClick={()=>setEdit(v=>({...v,pillar:''}))}>None</Chip>{ep.map((p,i)=><Chip key={p.id} type="button" on={edit.pillar===p.id} onClick={()=>setEdit(v=>({...v,pillar:p.id}))}><span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{background:PCOL[i%PCOL.length]}}/>{p.n}</span></Chip>)}</div>
       :<button type="button" onClick={()=>{setEdit(null);go('brand')}} className="text-[13px] text-coral">Add content pillars in Brand</button>})()}</div>
      <label className="grid gap-1"><span className="text-[13px] text-mute">Linked to</span><select value={edit.link||''} onChange={x=>setEdit(v=>({...v,link:x.target.value}))} className="rounded-xl border border-line px-3 min-h-[42px] bg-card"><option value="">Nothing</option>
-      {(st.scripts||[]).map(s=><option key={s.id} value={'s:'+s.id}>Script: {(s.title||s.hook||'Untitled').slice(0,50)}</option>)}{(st.edits||[]).map(e=><option key={e.id} value={'e:'+e.id}>Edit: {(e.title||'Untitled').slice(0,50)}</option>)}{(st.carousels||[]).map(c=><option key={c.id} value={'c:'+c.id}>Carousel: {(c.title||'Untitled').slice(0,50)}</option>)}</select>
+      {(st.scripts||[]).map(s=><option key={s.id} value={'s:'+s.id}>Script: {(s.title||s.hook||'Untitled').slice(0,50)}</option>)}{(st.edits||[]).map(e=><option key={e.id} value={'e:'+e.id}>Edit: {(e.title||'Untitled').slice(0,50)}</option>)}{(st.carousels||[]).map(c=><option key={c.id} value={'c:'+c.id}>Carousel: {(c.title||'Untitled').slice(0,50)}</option>)}{(st.igPosts||[]).map(c=><option key={c.id} value={'p:'+c.id}>Post: {(c.title||'Untitled').slice(0,50)}</option>)}</select>
       {linkInfo(edit.link)&&<button type="button" onClick={()=>{const L=linkInfo(edit.link);const [t,id]=edit.link.split(':');if(t==='e')set(s=>({...s,activeEdit:id}));if(t==='c')set(s=>({...s,activeCarousel:id}));setEdit(null);go(L.tab)}} className="justify-self-start text-[13px] text-coral flex items-center gap-1 min-h-[28px]"><Ic n="ArrowUpRight" size={13}/>Open in {linkInfo(edit.link).l}s</button>}</label>
      <Field label={`Caption · ${(edit.caption||'').length}/2200`} area rows={3} maxLength={2200} value={edit.caption||''} onChange={x=>setEdit(v=>({...v,caption:x.target.value}))} placeholder="The caption you'll post with it (also editable in Post)"/>
      {(edit.tags||[]).length>0&&<div className="flex flex-wrap gap-1.5 -mt-1">{edit.tags.map(t=><button type="button" key={t} onClick={()=>setEdit(v=>({...v,tags:v.tags.filter(y=>y!==t)}))} className="text-[12px] px-2 min-h-[26px] rounded-full bg-sunk hover:text-coral" aria-label={`Remove ${t}`}>{t} ×</button>)}</div>}
@@ -2450,7 +2478,7 @@ function Assistant({st,set,award,go,tab}){
   brand:{name:b.name,handle:b.handle,niche:b.niche,category:b.category,cta:b.cta,pillars:(b.pillars||[]).map(p=>({name:p.n,share:p.p})),dos:b.dos,donts:b.donts,colors:(b.colors||[]).map(c=>c.hex),fonts:b.fonts,instagram:lastSnap(b.social?.instagram)||null,otherBrands:allBrands(st).filter(x=>x.id!==b.id).map(x=>x.name||x.handle||'Untitled')},
   scripts:(st.scripts||[]).slice(0,30).map(s=>({id:s.id,title:s.title,status:s.status,pillar:s.pillar,format:s.format,hook:s.hook,hasBody:!!s.body})),
   calendar:calFor(st).filter(x=>x.date>=ymd(new Date(Date.now()-7*864e5))).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,50).map(x=>({id:x.id,date:x.date,time:x.time,type:x.type,title:x.title,status:x.status})),weeklyGoal:st.brand.calGoal||st.calGoal||4,
-  edits:(st.edits||[]).slice(0,15).map(x=>({title:x.title,stage:x.stage,clips:(x.clips||[]).length,exported:!!x.exported})),carousels:(st.carousels||[]).slice(0,15).map(c=>({title:c.title,slides:c.slides?.length,elements:c.els?.length})),
+  edits:(st.edits||[]).slice(0,15).map(x=>({title:x.title,stage:x.stage,clips:(x.clips||[]).length,exported:!!x.exported})),carousels:(st.carousels||[]).slice(0,15).map(c=>({title:c.title,slides:c.slides?.length,elements:c.els?.length})),postDesigns:(st.igPosts||[]).slice(0,15).map(c=>({title:c.title,format:c.format,elements:c.els?.length})),
   trials:(st.trials||[]).slice(0,10).map(t=>({name:t.name,status:t.status,views:t.views,watch:t.watch})),xp:st.xp}};
  const apply=(acts)=>{const done=[];const pid=n=>(st.brand.pillars||[]).find(p=>p.n.toLowerCase()===String(n||'').toLowerCase())?.id||'';const S=x=>String(x??'').trim();const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(pd(d));const okT=t=>/^\d{2}:\d{2}$/.test(t)?t:'18:30';
   const before={scripts:st.scripts,cal:st.cal,brand:st.brand,brands:st.brands,edits:st.edits,activeEdit:st.activeEdit,carousels:st.carousels,activeCarousel:st.activeCarousel,calGoal:st.calGoal};let nav=null;
@@ -2473,12 +2501,12 @@ function Assistant({st,set,award,go,tab}){
   const keys=['scripts','cal','brand','edits','activeEdit','carousels','activeCarousel','calGoal'];if(done.length)set(s=>{const o={...s};keys.forEach(k=>{if(n[k]!==st[k])o[k]=n[k]});return o});
   return{done,nav,before}};
  const send=async text=>{const t=String(text||q).trim();if(!t||busy||!sampler)return;setQ('');setBusy(true);const hist=[...log,{role:'user',text:t}];set(s=>({...s,assist:hist.slice(-40)}));
-  const prompt=`You are Claude, the built-in assistant inside ViralStudio, an Instagram content studio (tabs: brand, scripts, edits, carousels, calendar, trial, post, everything). You help the creator run their account and this app: answer questions, give specific advice, and DO the work by returning actions the app applies for them.
+  const prompt=`You are Claude, the built-in assistant inside ViralStudio, an Instagram content studio (tabs: brand, scripts, edits, carousels, posts (single-image post designer), calendar, trial, post (the Publish tab: scheduling and posting), everything). You help the creator run their account and this app: answer questions, give specific advice, and DO the work by returning actions the app applies for them.
 Current app data (JSON):\n${JSON.stringify(ctx()).slice(0,14000)}
 Recent conversation:\n${hist.slice(-10).map(m=>`${m.role==='user'?'Creator':'You'}: ${m.text}`).join('\n')}
 Rules: be concise and concrete (under 120 words in reply, plain text, no markdown headings). Each brand has its own content calendar: the calendar and weeklyGoal in the data belong to the active brand, and posts you add go on its calendar. When the creator asks you to create, plan, write, set up, move or change something, do it with actions instead of only describing it. Only use ids that appear in the data. Dates are YYYY-MM-DD and must be today (${today}) or later when planning. Use the brand's pillar names. Never invent analytics numbers. If you need information you don't have, ask one short question and return no actions.
 Allowed actions:
-{"type":"go","tab":"brand|scripts|edits|carousels|calendar|trial|post|everything"}
+{"type":"go","tab":"brand|scripts|edits|carousels|posts|calendar|trial|post|everything"}
 {"type":"add_script","title":"","hook":"","body":"spoken lines, one per line","cta":"","pillar":"","format":"${FORMATS.join('|')}","status":"Idea|Draft|Ready"}
 {"type":"update_script","id":"","title":"","hook":"","body":"","cta":"","status":"${STATUSES.join('|')}"}
 {"type":"add_post","date":"YYYY-MM-DD","time":"HH:MM","format":"${CTYPES.map(c=>c[0]).join('|')}","title":"hook-style working title","caption":"","notes":"","pillar":"","status":"Idea|Draft|Ready|Scheduled"}
@@ -2558,7 +2586,7 @@ function NewIdea({st,set,award,close,go}){
  useEffect(()=>{const k=e=>e.key==='Escape'&&close();addEventListener('keydown',k);return()=>removeEventListener('keydown',k)},[]);
  return <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/40" onMouseDown={e=>e.target===e.currentTarget&&close()}>
   <form onSubmit={save} className="w-full max-w-[460px] bg-card border border-line rounded-3xl p-6 shadow-2xl">
-   <div className="flex items-baseline gap-2 mb-4"><h2 className="font-serif text-[28px]">New idea</h2><span className="font-script text-[22px] text-coral">catch it before it’s gone</span></div>
+   <div className="flex items-baseline gap-2 mb-4"><h2 className="font-serif text-[28px]">New idea</h2><span className="text-[14px] text-mute">catch it before it’s gone</span></div>
    <div className="grid gap-3">
     <Field label="Working title" id="ni-title" autoFocus value={t} onChange={e=>setT(e.target.value)} placeholder="e.g. One-pan gnocchi in 12 minutes"/>
     <Field label="Hook (optional)" id="ni-hook" value={h} onChange={e=>setH(e.target.value)} placeholder="What do they hear in second one?"/>
@@ -2573,6 +2601,47 @@ function NewIdea({st,set,award,close,go}){
  </div>;
 }
 
+
+const DOOD={
+ cloud:c=><path d="M24 72a16 16 0 0 1 1-32 22 22 0 0 1 41-8 17 17 0 0 1 12 40z" fill={c}/>,
+ star:c=><polygon points="50,6 61,37 94,38 68,58 78,91 50,72 22,91 32,58 6,38 39,37" fill={c}/>,
+ sparkle:c=><path d="M50 4C54 38 62 46 96 50C62 54 54 62 50 96C46 62 38 54 4 50C38 46 46 38 50 4Z" fill={c}/>,
+ moon:c=><path d="M60 10a42 42 0 1 0 30 64A35 35 0 0 1 60 10z" fill={c}/>,
+ sun:c=><g fill={c} stroke={c} strokeWidth="6" strokeLinecap="round"><circle cx="50" cy="50" r="19"/>{[0,45,90,135,180,225,270,315].map(a=><line key={a} x1={50+30*Math.cos(a*Math.PI/180)} y1={50+30*Math.sin(a*Math.PI/180)} x2={50+42*Math.cos(a*Math.PI/180)} y2={50+42*Math.sin(a*Math.PI/180)}/>)}</g>,
+ heart:c=><path d="M50 86C20 63 8 46 18 29C28 13 45 18 50 31C55 18 72 13 82 29C92 46 80 63 50 86Z" fill={c}/>,
+ squiggle:c=><path d="M4 58C18 28 34 88 50 58S82 28 96 58" fill="none" stroke={c} strokeWidth="7" strokeLinecap="round"/>,
+ loop:c=><path d="M8 72C26 8 74 8 62 50C54 80 30 62 44 40C58 18 92 36 92 74" fill="none" stroke={c} strokeWidth="6" strokeLinecap="round"/>,
+ plane:c=><g fill={c}><path d="M6 50L94 14L68 88L50 62Z"/><path d="M50 62L94 14L44 80Z" opacity=".55"/></g>,
+ trail:c=><path d="M4 90C30 70 20 40 50 40S80 20 96 8" fill="none" stroke={c} strokeWidth="4" strokeDasharray="2 10" strokeLinecap="round"/>,
+ planet:c=><g><circle cx="50" cy="50" r="22" fill={c}/><ellipse cx="50" cy="52" rx="46" ry="13" fill="none" stroke={c} strokeWidth="5" transform="rotate(-18 50 52)"/></g>,
+ film:c=><g fill="none" stroke={c} strokeWidth="5"><rect x="8" y="22" width="84" height="56" rx="6"/>{[18,34,50,66,82].map(x=><g key={x}><rect x={x-4} y="28" width="8" height="7" rx="1.5" fill={c} stroke="none"/><rect x={x-4} y="65" width="8" height="7" rx="1.5" fill={c} stroke="none"/></g>)}</g>,
+ polaroid:c=><g><rect x="18" y="12" width="64" height="76" rx="4" fill="#ffffff" stroke={c} strokeWidth="4"/><rect x="26" y="20" width="48" height="46" rx="2" fill={c}/></g>,
+ bubble:c=><g fill="none" stroke={c} strokeWidth="5"><circle cx="50" cy="50" r="36"/><path d="M32 36a22 22 0 0 1 14-10" strokeLinecap="round"/></g>,
+ dots:c=><g fill={c}><circle cx="20" cy="50" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="80" cy="50" r="9"/></g>,
+ quote:c=><path d="M18 70c0-18 8-32 26-40l4 8c-10 6-14 12-14 20h12v20H18zm44 0c0-18 8-32 26-40l4 8c-10 6-14 12-14 20h12v20H62z" fill={c}/>,
+ swatch:c=><g><rect x="20" y="10" width="30" height="80" rx="10" fill={c} transform="rotate(-14 35 50)"/><rect x="48" y="14" width="30" height="80" rx="10" fill={c} opacity=".6" transform="rotate(12 63 54)"/></g>,
+ calendar:c=><g fill="none" stroke={c} strokeWidth="5"><rect x="12" y="20" width="76" height="66" rx="10"/><line x1="12" y1="40" x2="88" y2="40"/><line x1="32" y1="10" x2="32" y2="28" strokeLinecap="round"/><line x1="68" y1="10" x2="68" y2="28" strokeLinecap="round"/></g>,
+ flask:c=><g fill={c}><path d="M38 8h24v6h-4v22l24 44a8 8 0 0 1-7 12H25a8 8 0 0 1-7-12l24-44V14h-4z" opacity=".85"/></g>,
+ rocket:c=><g fill={c}><path d="M50 6c18 12 24 34 18 58H32C26 40 32 18 50 6z"/><path d="M32 52L18 70l16 2zM68 52l14 18-16 2z" opacity=".7"/><circle cx="50" cy="36" r="7" fill="#ffffff"/><path d="M42 68h16l-8 22z" opacity=".55"/></g>,
+};
+const WC=['#c9783f','#e2b878','#e0a02e','#8f9e48','#d98b5f','#9a5a33','#e8cfa6'];
+// [shape, left%, top(px or %), size px, rotate, colour index, opacity]
+const SCENES={
+ brand:[['sparkle',3,'16%',44,0,2,.7],['swatch',92,'14%',70,10,0,.45],['heart',95,'46%',40,-12,3,.55],['star',2,'52%',36,14,1,.8],['swirl',90,'78%',90,0,4,.6],['sparkle',6,'84%',30,0,5,.5],['sun',62,'7%',56,0,4,.55],['dots',44,'9%',46,0,1,.6]],
+ scripts:[['plane',96,'34%',78,-8,0,.5],['trail',84,'38%',120,0,1,.8],['cloud',2,'20%',96,0,4,.7],['quote',94,'52%',54,0,3,.4],['star',4,'60%',32,-10,2,.6],['sparkle',60,'8%',34,0,5,.55],['cloud',88,'84%',110,0,1,.6],['moon',5,'86%',48,-20,3,.45]],
+ edits:[['film',92,'12%',92,-10,0,.4],['star',4,'18%',34,8,2,.7],['sparkle',58,'7%',38,0,5,.55],['moon',3,'50%',54,-15,3,.45],['loop',90,'50%',96,0,4,.6],['star',95,'80%',30,20,1,.8],['film',2,'82%',80,12,1,.5],['dots',40,'10%',44,0,1,.55]],
+ carousels:[['loop',3,'16%',100,0,4,.6],['planet',90,'12%',84,0,0,.4],['sparkle',62,'8%',36,0,2,.6],['squiggle',92,'48%',90,-8,1,.8],['star',5,'58%',34,0,5,.5],['cloud',87,'82%',110,0,4,.65],['heart',4,'86%',36,10,3,.5]],
+ posts:[['polaroid',92,'12%',76,12,0,.5],['heart',4,'18%',42,-10,2,.6],['sparkle',60,'7%',34,0,5,.55],['polaroid',2,'50%',68,-10,3,.45],['star',94,'52%',32,0,1,.8],['heart',91,'80%',50,14,4,.7],['sparkle',6,'84%',40,0,2,.55],['dots',42,'10%',44,0,1,.55]],
+ calendar:[['sun',92,'10%',78,0,2,.55],['cloud',80,'14%',96,0,4,.7],['moon',3,'16%',56,-20,3,.5],['star',8,'30%',22,0,1,.9],['calendar',94,'50%',60,8,0,.35],['star',3,'58%',30,14,2,.6],['cloud',2,'82%',110,0,1,.6],['sparkle',93,'84%',36,0,5,.55]],
+ trial:[['flask',92,'12%',66,10,0,.4],['bubble',96,'40%',36,0,2,.6],['bubble',89,'34%',22,0,4,.8],['planet',3,'16%',78,0,3,.4],['sparkle',60,'7%',34,0,5,.55],['bubble',5,'58%',44,0,1,.7],['star',93,'78%',32,0,2,.6],['squiggle',2,'84%',90,6,4,.7]],
+ post:[['rocket',92,'10%',72,18,0,.45],['trail',80,'22%',110,0,1,.8],['cloud',2,'14%',100,0,4,.7],['plane',4,'52%',58,-6,3,.45],['star',95,'52%',30,0,2,.6],['cloud',86,'82%',120,0,1,.6],['sparkle',60,'7%',36,0,5,.55],['sparkle',6,'86%',32,0,2,.55]],
+ everything:[['planet',91,'10%',90,0,0,.4],['moon',3,'14%',52,-20,3,.5],['star',62,'7%',30,0,2,.65],['cloud',2,'48%',100,0,4,.65],['sparkle',94,'48%',40,0,5,.55],['star',8,'72%',26,12,1,.9],['cloud',86,'82%',110,0,1,.6],['heart',44,'9%',30,-8,2,.5]],
+};
+DOOD.swirl=DOOD.loop;
+function Whimsy({tab}){const sc=SCENES[tab]||SCENES.everything;
+ return <div aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+  {sc.slice(0,3).map(([k,x,y,sz0,r,ci,op0],i)=>{const sz=Math.round(sz0*1.05),op=Math.min(.45,op0*.6);return <svg key={tab+i} className="whim" viewBox="0 0 100 100" width={sz} height={sz} style={{left:`calc(${x}% - ${x>50?sz:0}px)`,top:`calc(120px + ${y} * .82)`,opacity:op,'--r':`${r}deg`,'--d':`${7+(i%4)*1.5}s`,'--dl':`${-(i*1.3)}s`}}>{DOOD[k](WC[ci%WC.length])}</svg>})}
+ </div>}
 function App({init}){
  const [st,set]=useState(()=>{const b={...SEED,...init,toast:null};if(!b.brand.id)b.brand={...b.brand,id:uid()};if(!Array.isArray(b.brands)||!b.brands.length)b.brands=[b.brand];if(!Array.isArray(b.cal))b.cal=[];b.cal=b.cal.map(x=>x.brandId?x:{...x,brandId:b.brand.id});if(Array.isArray(b.posts)&&b.posts.length){const wd0=weekDates();b.cal=[...b.cal,...b.posts.filter(p=>!b.cal.some(c=>c.id===p.id)).map(p=>({id:p.id,date:ymd(wd0[p.day]||wd0[0]),time:p.time||'18:30',type:p.type||'Reel',title:String(p.caption||'Untitled post').split('\n')[0].slice(0,140),caption:p.caption||'',tags:p.tags||[],status:p.status||'Scheduled',pillar:'',notes:'',link:''}))]}b.posts=[];if(!Array.isArray(b.edits)){const o=init.edit;b.edits=o&&o.clips&&o.clips.length?[newEdit({...o,id:uid(),stage:'Cut'})]:[];b.activeEdit=b.edits[0]?.id||null}delete b.edit;if(!Array.isArray(b.carousels)||!b.carousels.length){const c0=newCarousel();b.carousels=[c0];b.activeCarousel=c0.id}if(!Array.isArray(b.carUploads))b.carUploads=[];return b});
  const [tab,setTab]=useState(()=>{const h=location.hash.slice(1);return TABS.some(t=>t.id===h)?h:'everything'});
@@ -2610,9 +2679,10 @@ function App({init}){
     </nav>
    </div>
   </header>
-  <main className="max-w-[1240px] mx-auto px-4 py-6 sm:py-8">
+  <Whimsy tab={tab}/>
+  <main className="relative z-[1] max-w-[1240px] mx-auto px-4 py-6 sm:py-8">
    {tab==='brand'&&<Brand {...P}/>}{tab==='scripts'&&<Scripts {...P}/>}{tab==='edits'&&<Edits {...P}/>}
-   {tab==='carousels'&&<Carousels {...P}/>}{tab==='calendar'&&<Calendar {...P}/>}{tab==='trial'&&<Trial {...P}/>}{tab==='post'&&<Post {...P}/>}{tab==='everything'&&<Everything {...P}/>}
+   {tab==='carousels'&&<Carousels key="car" {...P}/>}{tab==='posts'&&<Carousels key="post" kind="post" {...P}/>}{tab==='calendar'&&<Calendar {...P}/>}{tab==='trial'&&<Trial {...P}/>}{tab==='post'&&<Post {...P}/>}{tab==='everything'&&<Everything {...P}/>}
   </main>
   {modal&&<NewIdea {...P} close={()=>setModal(false)}/>}
   <Assistant {...P} tab={tab}/>
