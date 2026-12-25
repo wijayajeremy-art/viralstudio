@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ViralStudio</title>
-<meta name="claude:search" content="ViralStudio is an all-in-one Instagram content and Reels studio: define your brand, write scripts with hook scoring, cut Reels on a timeline editor, run trial reels and schedule posts. It looks like a glass desktop app floating over a blue sky with golden clouds: translucent panels, a slim grouped sidebar, light airy headings and peach accents. Similar to a creator dashboard, content calendar or short-form video editor.">
+<meta name="claude:search" content="ViralStudio is an all-in-one Instagram content and Reels studio: define your brand, have Claude write captions, write scripts with hook scoring, cut Reels on a timeline editor, run trial reels and schedule posts. It looks like a glass desktop app floating over a blue sky with golden clouds: translucent panels, a slim grouped sidebar, light airy headings and peach accents. Similar to a creator dashboard, content calendar or short-form video editor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Caveat:wght@500;600&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=DM+Serif+Display&family=Instrument+Serif:ital@0;1&family=Dancing+Script&family=Parisienne&family=Sacramento&family=Montserrat:wght@600;800&family=Poppins:wght@800&family=Archivo+Black&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
@@ -83,7 +83,7 @@ const SEED={
  brand:{name:'',handle:'',niche:'',followers:'',cta:'',colors:[],fonts:{title:'Fraunces',accent:'Caveat',caption:'Inter'},images:[],cover:null,pillars:[],dos:[],donts:[]},
  scripts:[],
  edits:[],activeEdit:null,carousels:null,activeCarousel:null,igPosts:null,activeIgPost:null,carUploads:[],
- trials:[],posts:[],cal:[],
+ trials:[],posts:[],cal:[],captions:[],capDrafts:[],
 };
 const CAPSTYLES={pop:{n:'Bold pop',c:'font-extrabold text-[22px] uppercase text-white [text-shadow:0_3px_0_#000,0_0_12px_rgba(0,0,0,.5)]'},
  minimal:{n:'Minimal',c:'font-medium text-[17px] text-white [text-shadow:0_1px_6px_rgba(0,0,0,.6)]'},
@@ -95,7 +95,7 @@ const HOOKS=['Stop doing {x} like this.','You have been {x} wrong.','{n} things 
 const TAGSETS={Recipes:['#easyrecipes','#15minutemeals','#weeknightdinner','#homecooking'],Budget:['#budgetmeals','#cheapeats','#groceryhaul'],Hacks:['#kitchenhacks','#zerowaste','#pantrystaples'],Reach:['#reelsinstagram','#foodtok','#explorepage']};
 const LEVELS=[0,100,200,300,450,650,900,1200,1600];
 const LNAMES=['Newbie','Starter','Creator','Creator','Rising','Rising','Viral','Viral','Icon'];
-const TABS=[{id:'brand',n:'Brand',i:'Palette'},{id:'scripts',n:'Scripts',i:'FileText'},{id:'edits',n:'Edits',i:'Scissors'},{id:'carousels',n:'Carousels',i:'GalleryHorizontalEnd'},{id:'posts',n:'Posts',i:'Image'},{id:'calendar',n:'Calendar',i:'CalendarDays'},{id:'trial',n:'Trial',i:'FlaskConical'},{id:'post',n:'Publish',i:'Send'},{id:'everything',n:'Everything',i:'LayoutGrid'}];
+const TABS=[{id:'brand',n:'Brand',i:'Palette'},{id:'captions',n:'Captions',i:'MessageSquareText'},{id:'scripts',n:'Scripts',i:'FileText'},{id:'edits',n:'Edits',i:'Scissors'},{id:'carousels',n:'Carousels',i:'GalleryHorizontalEnd'},{id:'posts',n:'Posts',i:'Image'},{id:'calendar',n:'Calendar',i:'CalendarDays'},{id:'trial',n:'Trial',i:'FlaskConical'},{id:'post',n:'Publish',i:'Send'},{id:'everything',n:'Everything',i:'LayoutGrid'}];
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 
 const lvl=xp=>{const top=LEVELS[LEVELS.length-1];if(xp>=top){const o=xp-top;return{l:LEVELS.length+Math.floor(o/500),name:LNAMES[LNAMES.length-1],pct:o%500/5,next:500-o%500}}let i=0;while(i<LEVELS.length-1&&xp>=LEVELS[i+1])i++;const lo=LEVELS[i],hi=LEVELS[i+1]??lo+500;return{l:i+1,name:LNAMES[i]||'Icon',pct:Math.min(100,(xp-lo)/(hi-lo)*100),next:hi-xp}};
@@ -153,7 +153,7 @@ function BrandSwitcher({st,set}){
  const saveRen=()=>{if(!ren)return;const v=val.trim().slice(0,200);updBrand(set,ren,{name:v});setRen(null)};
  const sw=id=>{if(id===st.brand.id)return;set(s=>{const l=allBrands(s);const nb=l.find(x=>x.id===id);return nb?{...s,brands:l,brand:nb}:s});setDel(false)};
  const add=()=>{set(s=>{const l=allBrands(s);const nb={...BRAND0,id:uid()};return{...s,brands:[...l,nb],brand:nb,toast:'New brand added'}});setDel(false)};
- const remove=id=>{set(s=>{let l=allBrands(s).filter(x=>x.id!==id);const last=!l.length;if(last)l=[{...BRAND0,id:uid()}];const brand=s.brand.id===id?l[0]:s.brand;return{...s,brands:l,brand,cal:(s.cal||[]).filter(x=>(x.brandId||s.brand.id)!==id),toast:last?'Brand deleted · started a fresh one':'Brand and its calendar deleted'}});setDel(false)};
+ const remove=id=>{set(s=>{let l=allBrands(s).filter(x=>x.id!==id);const last=!l.length;if(last)l=[{...BRAND0,id:uid()}];const brand=s.brand.id===id?l[0]:s.brand;return{...s,brands:l,brand,cal:(s.cal||[]).filter(x=>(x.brandId||s.brand.id)!==id),captions:(s.captions||[]).filter(x=>x.brandId!==id),capDrafts:(s.capDrafts||[]).filter(x=>x.brandId!==id),toast:last?'Brand deleted · started a fresh one':'Brand and its calendar deleted'}});setDel(false)};
  const nm=x=>x.name||(x.handle?'@'+x.handle:'Untitled brand');
  const av=x=>{const im=(x.images||[]).find(i=>i.id===x.avatar);return im?<img src={im.src} alt="" className="w-full h-full object-cover"/>:<span className="text-[11px] font-semibold">{(x.name||x.handle||'?').slice(0,1).toUpperCase()}</span>};
  return <Card className="p-2 mb-4 flex flex-wrap items-center gap-1.5">
@@ -368,6 +368,98 @@ function Brand({st,set}){
     <div className="flex items-center justify-between mt-4 text-[12px] text-mute"><span>Uploads also go to your Image Bank.</span>{current&&<button onClick={()=>assign(null)} className="text-coral font-medium min-h-[32px] px-2">Remove</button>}</div>
    </div>
   </div>}
+ </div>;
+}
+
+/* ---------- CAPTIONS ---------- */
+const CAPTONES=['My brand voice','Friendly','Funny','Bold','Storytelling','Educational'];
+const CAPLENS={Short:'1 to 2 sentences, under 150 characters',Medium:'3 to 5 short lines, 250 to 500 characters',Long:'a mini story or lesson in short paragraphs, 800 to 1400 characters'};
+const CAPKINDS=['Reel','Carousel','Photo','Story'];
+const CAPLANGS=['Same as my notes','English','Bahasa Indonesia'];
+const CAPMAX=2200,CAPTAGS=5; // Instagram's limits
+const capsFor=st=>(st.captions||[]).filter(x=>x.brandId===st.brand.id);
+const capFull=c=>[c.text.trim(),(c.tags||[]).join(' ')].filter(Boolean).join('\n\n');
+const capClean=(v,tagsOn)=>{const text=String(v?.text||'').trim().slice(0,CAPMAX-200);if(!text)return null;
+ const tags=!tagsOn||!Array.isArray(v.hashtags)?[]:[...new Set(v.hashtags.map(t=>String(t).replace(/[^\p{L}\p{M}\p{N}_]/gu,'').slice(0,40)).filter(Boolean).map(t=>'#'+t))].slice(0,CAPTAGS);
+ return{text,tags,angle:String(v.angle||'').trim().slice(0,60)}};
+const capSources=st=>[
+ ...(st.scripts||[]).filter(x=>x.title||x.hook||x.body).map(x=>({k:'s:'+x.id,g:'Scripts',n:x.title||x.hook||'Untitled script',type:'Reel',t:[x.title&&`Title: ${x.title}`,x.hook&&`Hook: ${x.hook}`,x.body&&`Script: ${x.body}`,x.cta&&`Call to action: ${x.cta}`]})),
+ ...calFor(st).filter(x=>x.status!=='Posted').map(x=>({k:'p:'+x.id,g:'Calendar',n:x.title||x.caption||'Untitled post',type:x.type,t:[x.title&&`Title: ${x.title}`,x.notes&&`Notes: ${x.notes}`,x.caption&&`Current caption: ${x.caption}`]})),
+ ...[['carousels','Carousels','Carousel'],['igPosts','Posts','Photo']].flatMap(([c,g,type])=>(st[c]||[]).map(x=>({k:c+':'+x.id,g,n:x.title||'Untitled',type,words:(x.els||[]).filter(e=>e.type==='text'&&e.text).map(e=>e.text)})).filter(x=>x.words.length).map(({words,...x})=>({...x,t:[`Title: ${x.n}`,`Text on the design: ${words.join(' / ')}`]})))
+].map(x=>({...x,t:x.t.filter(Boolean).join('\n').slice(0,4000)}));
+function CaptionCard({c,onText,onRemove,removeLabel,children}){
+ const len=capFull(c).length;
+ return <Card className="p-4 sm:p-5">
+  <div className="flex items-center gap-2 mb-2"><Pill s={c.type}/>{c.angle&&<span className="text-[13px] text-mute truncate">{c.angle}</span>}<span className={`ml-auto text-[12px] tabular-nums shrink-0 ${len>CAPMAX?'text-coral font-semibold':'text-mute'}`}>{len}/{CAPMAX}</span>
+   <button onClick={onRemove} aria-label={removeLabel} title={removeLabel} className="w-8 h-8 -mr-1 grid place-items-center rounded-full text-mute hover:text-coral hover:bg-sunk shrink-0"><Ic n="X" size={15}/></button></div>
+  <div className="grid text-[16px] leading-relaxed"><div aria-hidden="true" className="invisible whitespace-pre-wrap break-words col-start-1 row-start-1 px-3 py-2 border border-transparent min-w-0">{c.text+'\n'}</div>
+   <textarea value={c.text} onChange={e=>onText(e.target.value)} aria-label="Caption text" className="col-start-1 row-start-1 w-full h-full min-w-0 rounded-xl border border-line px-3 py-2 resize-none overflow-hidden leading-relaxed"/></div>
+  {c.tags?.length>0&&<div className="text-[14px] text-coraldeep mt-2 break-words">{c.tags.join(' ')}</div>}
+  <div className="flex flex-wrap items-center gap-2 mt-3">{children}</div>
+ </Card>;
+}
+function CaptionLab({st,set,award,go}){
+ const b={...BRAND0,...st.brand};const [sampler,setSampler]=useState(undefined);
+ const [src,setSrc]=useState('');const [about,setAbout]=useState('');const [type,setType]=useState('Reel');const [tone,setTone]=useState(CAPTONES[0]);const [len,setLen]=useState('Medium');const [lang,setLang]=useState(CAPLANGS[0]);
+ const [opt,setOpt]=useState({tags:true,emoji:true,cta:true});const [busy,setBusy]=useState('');const [msg,setMsg]=useState('');
+ useEffect(()=>{let ok=true;const u=window.claude?.use;if(!u){setSampler(null);return}u('sample').then(x=>ok&&setSampler(()=>x||null)).catch(()=>ok&&setSampler(null));return()=>{ok=false}},[]);
+ const sources=capSources(st);const from=sources.find(x=>x.k===src);const ready=!!(about.trim()||from);
+ const drafts=(st.capDrafts||[]).filter(x=>x.brandId===b.id),kept=capsFor(st);
+ const brandBrief=()=>`Creator: ${b.name||'a creator'}${b.handle?` (@${b.handle})`:''}. Niche: ${b.niche||'not set'}.${b.category?` Category: ${b.category}.`:''}${b.pillars.length?` Content pillars: ${b.pillars.map(p=>p.n).join(', ')}.`:''}
+${b.dos.length?`Always: ${b.dos.join('; ')}.\n`:''}${b.donts.length?`Never: ${b.donts.join('; ')}.\n`:''}${kept.length?`Captions this creator kept, as examples of their voice (do not reuse their facts or lines):\n${kept.slice(0,3).map(c=>'"""'+c.text.slice(0,500)+'"""').join('\n')}\n`:''}`;
+ const rules=`Rules: the first line is a hook that works on its own in under 125 characters, because Instagram cuts the rest off behind "more". Sound like a real person, not an ad. Use only facts given here: never invent results, numbers, prices, names or quotes. ${opt.emoji?'Use a few emoji where they fit.':'Use no emoji.'} ${opt.cta?(b.cta?`End with this call to action, in natural words: ${b.cta}.`:'End with one simple call to action.'):'Do not add a call to action.'} Put line breaks between ideas. Keep hashtags out of the caption text${opt.tags?`; return 3 to ${CAPTAGS} specific ones separately`:' and return none'}.`;
+ const shape='{"angle":"2 to 4 words naming the approach","text":"the caption, with \\n for line breaks","hashtags":["#example"]}';
+ const langLine=lang===CAPLANGS[0]?'Write in the language of the post details.':`Write in ${lang}.`;
+ const prompt=()=>`Write 3 Instagram captions for one ${type}, each with a clearly different angle.
+${brandBrief()}Post details:
+${[about.trim(),from?.t].filter(Boolean).join('\n')}
+Tone: ${tone===CAPTONES[0]?'the creator\'s own voice, judged from the brand details above':tone}. Length: ${CAPLENS[len]}. ${langLine}
+${rules}`;
+ const fail=e=>setMsg(e?.code==='rate_limited'?'Claude is busy right now. Try again in a minute.':e?.code==='not_granted'?'Claude needs your permission to write captions here. Reload the page and allow it.':'That did not work. Nothing was changed, so you can try again.');
+ const write=async()=>{if(!sampler||busy||!ready)return;setBusy('new');setMsg('');
+  try{const v=await sampler.json(`${prompt()}\nReturn ONLY JSON: {"captions":[${shape}]}`,{modelTier:'default',cache:false});
+   const out=(Array.isArray(v?.captions)?v.captions:[]).map(x=>capClean(x,opt.tags)).filter(Boolean).slice(0,3).map(x=>({...x,id:uid(),brandId:b.id,type}));if(!out.length)throw new Error('empty');
+   set(s=>({...s,capDrafts:[...out,...(s.capDrafts||[])].slice(0,30)}));award(10,`${out.length} caption${out.length===1?'':'s'} written · +10 XP`)}
+  catch(e){fail(e)}finally{setBusy('')}};
+ const redo=async(c,how)=>{if(!sampler||busy)return;setBusy(c.id);setMsg('');
+  try{const v=await sampler.json(`Rewrite this Instagram caption for a ${c.type}. Make it ${how}. Keep its meaning, facts and language.\n${brandBrief()}Caption:\n"""${c.text}"""\nHashtags: ${c.tags.join(' ')||'none'}\nNever add facts that are not in the caption. The first line must hook on its own in under 125 characters. Keep hashtags out of the caption text.\nReturn ONLY JSON: ${shape}`,{modelTier:'default',cache:false});
+   const n=capClean(v,c.tags.length>0);if(!n)throw new Error('empty');set(s=>({...s,capDrafts:(s.capDrafts||[]).map(x=>x.id===c.id?{...x,text:n.text,tags:n.tags.length?n.tags:x.tags,angle:n.angle||x.angle}:x)}))}
+  catch(e){fail(e)}finally{setBusy('')}};
+ const copy=(t,done)=>(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>set(s=>({...s,toast:done}))).catch(()=>set(s=>({...s,toast:'Copy was blocked here'})));
+ const upIn=(k,id,text)=>set(s=>({...s,[k]:s[k].map(x=>x.id===id?{...x,text}:x)}));const rmIn=(k,id)=>set(s=>({...s,[k]:s[k].filter(x=>x.id!==id)}));
+ const save=c=>set(s=>{const x=(s.capDrafts||[]).find(y=>y.id===c.id);return x?{...s,captions:[x,...(s.captions||[])],capDrafts:s.capDrafts.filter(y=>y.id!==c.id)}:s});
+ const publish=c=>{set(s=>({...s,pubCap:{text:capFull(c).slice(0,CAPMAX),type:c.type}}));go('post')};
+ const use=c=><><Btn onClick={()=>copy(capFull(c),'Caption copied')} className="!min-h-[36px]"><Ic n="Copy" size={14}/>Copy</Btn><Btn onClick={()=>publish(c)} className="!min-h-[36px]"><Ic n="Send" size={14}/>Use in Publish</Btn></>;
+ const chips=(l,list,v,f)=><div><Label>{l}</Label><div className="flex flex-wrap gap-1.5">{list.map(x=><Chip key={x} on={v===x} aria-pressed={v===x} onClick={()=>f(x)}>{x}</Chip>)}</div></div>;
+ return <div>
+  <H title="Captions" accent={`written for ${brandName(b)}`}/>
+  <div className="grid gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] items-start">
+   <Card className="p-5 grid gap-4">
+    <Field label="What is the post about?" id="cp-about" area rows={4} maxLength={2000} value={about} onChange={e=>setAbout(e.target.value)} placeholder="e.g. three mistakes I made when I started editing Reels"/>
+    {sources.length>0&&<label className="block"><Label>Or write it from something in your studio</Label><select value={from?src:''} onChange={e=>{const x=sources.find(y=>y.k===e.target.value);setSrc(e.target.value);if(x)setType(CAPKINDS.includes(x.type)?x.type:'Reel')}} className="w-full rounded-xl border border-line px-3 min-h-[42px]"><option value="">Nothing picked</option>
+     {[...new Set(sources.map(x=>x.g))].map(g=><optgroup key={g} label={g}>{sources.filter(x=>x.g===g).map(x=><option key={x.k} value={x.k}>{x.n.slice(0,70)}</option>)}</optgroup>)}</select></label>}
+    {chips('Type',CAPKINDS,type,setType)}
+    {chips('Tone',CAPTONES,tone,setTone)}
+    {chips('Length',Object.keys(CAPLENS),len,setLen)}
+    {chips('Language',CAPLANGS,lang,setLang)}
+    <div><Label>Include</Label><div className="flex flex-wrap gap-1.5">{[['tags','Hashtags'],['emoji','Emoji'],['cta','Call to action']].map(([k,l])=><Chip key={k} on={opt[k]} aria-pressed={opt[k]} onClick={()=>setOpt(o=>({...o,[k]:!o[k]}))}>{l}</Chip>)}</div></div>
+    {sampler===null?<div className="rounded-xl bg-sunk p-3.5 text-[14px]"><div>Claude can only write captions when ViralStudio is open inside claude.ai. Here, you can copy the request and paste it into any Claude chat.</div>
+      <Btn kind="primary" onClick={()=>copy(prompt(),'Request copied. Paste it into Claude')} disabled={!ready} className="w-full mt-3 disabled:opacity-50"><Ic n="Copy"/>Copy request for Claude</Btn></div>
+     :<Btn kind="primary" onClick={write} disabled={!sampler||!!busy||!ready} className="w-full !min-h-[46px] disabled:opacity-50"><Ic n={busy==='new'?'Loader':'Sparkles'} className={busy==='new'?'animate-spin':''}/>{sampler===undefined?'Connecting to Claude…':busy==='new'?'Writing…':'Write 3 captions'}</Btn>}
+    {msg&&<div role="alert" className="text-[13px] text-coral">{msg}</div>}
+    {!b.niche&&!b.pillars.length&&<button onClick={()=>go('brand')} className="text-left text-[13px] text-mute hover:text-ink">Add your niche and content pillars in <span className="text-coral">Brand</span> and the captions will sound more like you.</button>}
+   </Card>
+   <div className="grid gap-4 content-start min-w-0" aria-live="polite">
+    {!drafts.length&&!kept.length&&<Card className="p-8 text-center text-mute"><Ic n="MessageSquareText" size={26} className="mx-auto mb-2 text-coral"/>{sampler===null?'Captions written by Claude show up here when the studio is open in claude.ai.':'Your captions will show up here. Edit them, save the good ones, or send one straight to Publish.'}</Card>}
+    {drafts.length>0&&<div className="flex items-baseline justify-between gap-2"><h2 className="font-serif text-[21px]">New captions</h2><LinkBtn onClick={()=>set(s=>({...s,capDrafts:(s.capDrafts||[]).filter(x=>x.brandId!==b.id)}))}>Clear all</LinkBtn></div>}
+    {drafts.map(c=><CaptionCard key={c.id} c={c} onText={t=>upIn('capDrafts',c.id,t)} onRemove={()=>rmIn('capDrafts',c.id)} removeLabel="Discard caption">
+     <Btn kind="primary" onClick={()=>save(c)} disabled={busy===c.id} className="!min-h-[36px] disabled:opacity-50"><Ic n="Bookmark" size={14}/>Save</Btn>{use(c)}
+     {sampler&&<span className="flex items-center gap-1 sm:ml-auto">{busy===c.id?<span className="flex items-center gap-1.5 text-[13px] text-mute min-h-[34px]"><Ic n="Loader" size={14} className="animate-spin"/>Rewriting…</span>:[['Shorter','much shorter'],['Longer','longer and richer, without new facts'],['Punchier','punchier, with a stronger first line']].map(([l,h])=><LinkBtn key={l} disabled={!!busy} onClick={()=>redo(c,h)}>{l}</LinkBtn>)}</span>}
+    </CaptionCard>)}
+    {kept.length>0&&<h2 className="font-serif text-[21px]">Saved captions</h2>}
+    {kept.map(c=><CaptionCard key={c.id} c={c} onText={t=>upIn('captions',c.id,t)} onRemove={()=>rmIn('captions',c.id)} removeLabel="Delete saved caption">{use(c)}</CaptionCard>)}
+   </div>
+  </div>
  </div>;
 }
 
@@ -2231,8 +2323,9 @@ function Trial({st,set,award}){
 /* ---------- POST ---------- */
 function Post({st,set,award,go}){
  const [wo,setWo]=useState(0);const wd=weekDates().map(d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+wo*7));const td=wo===0?todayIdx():-1;const week=calOfWeek(calFor(st),wd);
- const [day,setDay]=useState(Math.min(6,td+1));const [time,setTime]=useState('18:30');const [type,setType]=useState('Reel');
- const [cap,setCap]=useState('');const [tags,setTags]=useState([]);
+ const [day,setDay]=useState(Math.min(6,td+1));const [time,setTime]=useState('18:30');const [type,setType]=useState(()=>['Reel','Carousel','Story'].includes(st.pubCap?.type)?st.pubCap.type:'Reel');
+ const [cap,setCap]=useState(()=>st.pubCap?.text||'');const [tags,setTags]=useState([]);
+ useEffect(()=>{if(st.pubCap)set(s=>({...s,pubCap:null}))},[]);
  const upP=(id,p)=>set(s=>({...s,cal:(s.cal||[]).map(x=>x.id===id?{...x,...p}:x)}));
  const add=()=>{if(!cap.trim())return;const c=cap.trim();set(s=>({...s,cal:[...(s.cal||[]),{id:uid(),brandId:s.brand.id,date:ymd(wd[day]),time,type,title:c.split('\n')[0].slice(0,140),caption:c,tags,status:'Scheduled',pillar:'',notes:'',link:''}]}));award(20,`Scheduled for ${DAYS[day]} ${time} · +20 XP`);setCap('')};
  const tgl=x=>setTags(t=>t.includes(x)?t.filter(y=>y!==x):t.length>=8?t:[...t,x]);
@@ -2474,6 +2567,7 @@ function Everything({st,go,set}){
  const pipe=STATUSES.map(s=>[s,st.scripts.filter(x=>x.status===s).length]);const pm=Math.max(1,...pipe.map(p=>p[1]));
  const items=[...st.scripts.map(s=>({k:'Script',id:s.id,t:s.title,d:s.hook||'No hook yet',s:s.status,tab:'scripts'})),...st.trials.map(t=>({k:'Trial',id:t.id,t:t.name,d:`${fmt(t.views)} views · ${t.watch}% watch`,s:t.status,tab:'trial'})),
   ...(st.cal||[]).map(p=>({k:'Post',id:p.id,t:p.caption||p.title,d:`${allBrands(st).length>1?brandName(allBrands(st).find(x=>x.id===(p.brandId||st.brand.id)))+' · ':''}${pd(p.date).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})} ${p.time} · ${p.type}`,s:p.status,tab:'calendar'})),...(st.edits||[]).map(x=>({k:'Edit',id:x.id,t:x.title||'Untitled edit',d:`${x.stage} · ${Math.round(eDur(x))}s · ${x.clips.length} clips`,s:x.exported?'Edited':'',tab:'edits'})),
+  ...capsFor(st).map(c=>({k:'Caption',id:c.id,t:c.text.split('\n')[0]||'Empty caption',d:`${c.type} · ${c.text.length} characters`,s:'',tab:'captions'})),
   ...st.brand.pillars.map(p=>({k:'Pillar',id:p.id,t:p.n,d:`${p.p}% of feed`,s:'',tab:'brand'}))]
   .filter(i=>(ty==='All'||i.k===ty)&&(!q||(i.t+' '+i.d).toLowerCase().includes(q.toLowerCase())));
  const quests=questList(st);
@@ -2486,7 +2580,7 @@ function Everything({st,go,set}){
   <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
    <Card className="p-5">
     <div className="flex flex-wrap gap-2 items-center mb-3">
-     <div className="flex gap-1.5 overflow-x-auto no-sb">{['All','Script','Edit','Trial','Post','Pillar'].map(x=><Chip key={x} on={ty===x} onClick={()=>setTy(x)}>{x}</Chip>)}</div>
+     <div className="flex gap-1.5 overflow-x-auto no-sb">{['All','Script','Edit','Trial','Post','Caption','Pillar'].map(x=><Chip key={x} on={ty===x} onClick={()=>setTy(x)}>{x}</Chip>)}</div>
      <input id="ev-q" value={q} onChange={x=>setQ(x.target.value)} placeholder="Filter…" className="ml-auto rounded-full border border-line px-3 min-h-[36px] w-40 text-[14px]"/>
     </div>
     <ul className="divide-y divide-line">{items.map(i=><li key={i.k+i.id}><button onClick={()=>{if(i.k==='Script')set(s=>({...s,selScript:i.id}));if(i.k==='Edit')set(s=>({...s,activeEdit:i.id}));go(i.tab)}} className="w-full flex items-center gap-3 py-2.5 text-left hover:bg-sunk rounded-lg px-2 -mx-2">
@@ -2533,6 +2627,7 @@ function milestones(st){
  each(st.carUploads,'u:',5,'Image added');each(st.inspos,'in:',5,'Inspo added');each(st.vinspo,'vi:',5,'Inspo added');
  (st.cal||[]).forEach(x=>{const k='p:'+x.id+':';put(k,10,'Added to the calendar');const v={Ready:5,Scheduled:10,Posted:15}[x.status];if(v)put(k+x.status,v,x.status==='Posted'?'Posted':'Post '+x.status.toLowerCase())});
  (st.trials||[]).forEach(x=>{const k='t:'+x.id+':';put(k,25,'Trial reel started');if(x.status==='Winner'||x.status==='Flop')put(k+'end',10,'Trial finished');if(x.status==='Promoted')put(k+'up',30,'Promoted to your feed')});
+ each(st.captions,'cp:',10,'Caption saved');
  questList(st).forEach(([n,d,x])=>d&&put('q:'+n,x,'Quest done: '+n));
  return m}
 const seenAll=(log,m)=>{const o={...log};Object.keys(m).forEach(k=>{o[k]=1});return o};
@@ -2572,12 +2667,12 @@ function Assistant({st,set,award,go,tab,wide}){
   const keys=['scripts','cal','brand','edits','activeEdit','carousels','activeCarousel','calGoal'];if(done.length)set(s=>{const o={...s};keys.forEach(k=>{if(n[k]!==st[k])o[k]=n[k]});return o});
   return{done,nav,before}};
  const send=async text=>{const t=String(text||q).trim();if(!t||busy||!sampler)return;setQ('');setBusy(true);const hist=[...log,{role:'user',text:t}];set(s=>({...s,assist:hist.slice(-40)}));
-  const prompt=`You are Claude, the built-in assistant inside ViralStudio, an Instagram content studio (tabs: brand, scripts, edits, carousels, posts (single-image post designer), calendar, trial, post (the Publish tab: scheduling and posting), everything). You help the creator run their account and this app: answer questions, give specific advice, and DO the work by returning actions the app applies for them.
+  const prompt=`You are Claude, the built-in assistant inside ViralStudio, an Instagram content studio (tabs: brand, captions (writes Instagram captions), scripts, edits, carousels, posts (single-image post designer), calendar, trial, post (the Publish tab: scheduling and posting), everything). You help the creator run their account and this app: answer questions, give specific advice, and DO the work by returning actions the app applies for them.
 Current app data (JSON):\n${JSON.stringify(ctx()).slice(0,14000)}
 Recent conversation:\n${hist.slice(-10).map(m=>`${m.role==='user'?'Creator':'You'}: ${m.text}`).join('\n')}
 Rules: be concise and concrete (under 120 words in reply, plain text, no markdown headings). Each brand has its own content calendar: the calendar and weeklyGoal in the data belong to the active brand, and posts you add go on its calendar. When the creator asks you to create, plan, write, set up, move or change something, do it with actions instead of only describing it. Only use ids that appear in the data. Dates are YYYY-MM-DD and must be today (${today}) or later when planning. Use the brand's pillar names. Never invent analytics numbers. If you need information you don't have, ask one short question and return no actions.
 Allowed actions:
-{"type":"go","tab":"brand|scripts|edits|carousels|posts|calendar|trial|post|everything"}
+{"type":"go","tab":"brand|captions|scripts|edits|carousels|posts|calendar|trial|post|everything"}
 {"type":"add_script","title":"","hook":"","body":"spoken lines, one per line","cta":"","pillar":"","format":"${FORMATS.join('|')}","status":"Idea|Draft|Ready"}
 {"type":"update_script","id":"","title":"","hook":"","body":"","cta":"","status":"${STATUSES.join('|')}"}
 {"type":"add_post","date":"YYYY-MM-DD","time":"HH:MM","format":"${CTYPES.map(c=>c[0]).join('|')}","title":"hook-style working title","caption":"","notes":"","pillar":"","status":"Idea|Draft|Ready|Scheduled"}
@@ -2638,6 +2733,7 @@ function Search({st,go,set,side}){
   st.trials.forEach(x=>(x.name+' '+x.variant).toLowerCase().includes(s)&&r.push({k:'Trial',t:x.name,go:()=>go('trial')}));
   (st.cal||[]).forEach(x=>((x.caption||'')+' '+x.title+' '+(x.notes||'')+' '+(x.tags||[]).join(' ')).toLowerCase().includes(s)&&r.push({k:'Post',t:x.caption||x.title,go:()=>go('calendar')}));
   (st.edits||[]).forEach(e=>{const pick=()=>{set(z=>({...z,activeEdit:e.id}));go('edits')};(e.title||'').toLowerCase().includes(s)&&r.push({k:'Edit',t:e.title,go:pick});e.caps.forEach(x=>x.text.toLowerCase().includes(s)&&r.push({k:'Caption',t:x.text,go:pick}));e.notes.forEach(x=>x.text.toLowerCase().includes(s)&&r.push({k:'Note',t:x.text,go:pick}))});
+  capsFor(st).forEach(x=>capFull(x).toLowerCase().includes(s)&&r.push({k:'Caption',t:x.text,go:()=>go('captions')}));
   st.brand.pillars.forEach(x=>x.n.toLowerCase().includes(s)&&r.push({k:'Pillar',t:x.n,go:()=>go('brand')}));
   return r.slice(0,8)},[q,st]);
  return <div className={`relative w-full ${side?'':'sm:w-56 lg:w-64'}`}>
@@ -2678,8 +2774,8 @@ function NewIdea({st,set,award,close,go}){
 
 const useWide=()=>{const q='(min-width:1180px)';const [w,setW]=useState(()=>matchMedia(q).matches);useEffect(()=>{const m=matchMedia(q);const f=()=>setW(m.matches);m.addEventListener('change',f);return()=>m.removeEventListener('change',f)},[]);return w};
 const askClaude=text=>dispatchEvent(new CustomEvent('viralstudio:ask',{detail:text||''}));
-const NAV=[['',['everything']],['Create',['scripts','edits','carousels','posts']],['Grow',['calendar','trial','post']],['Library',['brand']]];
-const navCount=st=>({scripts:st.scripts.length,edits:(st.edits||[]).length,carousels:(st.carousels||[]).length,posts:(st.igPosts||[]).length,calendar:calFor(st).length,trial:st.trials.length,brand:allBrands(st).length});
+const NAV=[['',['everything']],['Create',['scripts','edits','carousels','posts']],['Grow',['calendar','trial','post']],['Library',['brand','captions']]];
+const navCount=st=>({scripts:st.scripts.length,edits:(st.edits||[]).length,carousels:(st.carousels||[]).length,posts:(st.igPosts||[]).length,calendar:calFor(st).length,trial:st.trials.length,brand:allBrands(st).length,captions:capsFor(st).length});
 function Avatar({b,className=''}){const im=(b.images||[]).find(i=>i.id===b.avatar);return <span className={`rounded-full overflow-hidden grid place-items-center bg-white/20 font-semibold text-[12px] shrink-0 ${className}`}>{im?<img src={im.src} alt="" className="w-full h-full object-cover"/>:(b.name||b.handle||'?').slice(0,1).toUpperCase()}</span>}
 function Sidebar({P,tab,L1,bump,slim,setSlim,newIdea}){
  const {st,go}=P;const n=navCount(st);
@@ -2754,7 +2850,7 @@ function App({init}){
    </div>
   </header>}
   <main className={`relative z-[1] ${wide?`${slim?'ml-[84px]':'ml-[252px]'} mr-2.5 my-2.5 min-h-[calc(100vh-20px)] rounded-[22px] border border-white/25 px-7 py-7`:'px-4 py-6 pb-24'}`}><div className="max-w-[1320px] mx-auto">
-   {tab==='brand'&&<Brand {...P}/>}{tab==='scripts'&&<Scripts {...P}/>}{tab==='edits'&&<Edits {...P}/>}
+   {tab==='brand'&&<Brand {...P}/>}{tab==='captions'&&<CaptionLab key={st.brand.id} {...P}/>}{tab==='scripts'&&<Scripts {...P}/>}{tab==='edits'&&<Edits {...P}/>}
    {tab==='carousels'&&<Carousels key="car" {...P}/>}{tab==='posts'&&<Carousels key="post" kind="post" {...P}/>}{tab==='calendar'&&<Calendar {...P}/>}{tab==='trial'&&<Trial {...P}/>}{tab==='post'&&<Post {...P}/>}{tab==='everything'&&<Everything {...P}/>}
   </div></main>
   {modal&&<NewIdea {...P} close={()=>setModal(false)}/>}
